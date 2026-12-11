@@ -1,0 +1,41 @@
+{
+  "project": "Atelier by Malta — Hero Film V6 (4K UHD · Contemporary Graffiti & Designer Greek Gods Gallery)",
+  "fixes_from_v5": [
+    "Couple positioned in natural 3/4 rear-side profile (125 deg) FACING AND LOOKING DIRECTLY AT THE PAINTING so we see their natural profiles, the smartphone in his hand, and their genuine reactions toward the artwork",
+    "SOLID floor-to-ceiling gallery wall with real architectural baseboard (ZERO floating walls)",
+    "Rich moody-modern contemporary art loft palette (warm smoked concrete, matte olive-stone, dramatic museum spotlights + warm daylight + curated colorful-yet-luxurious fine-art graffiti mural) — NO sterile all-white room",
+    "Iconic classical Greco-Roman marble gods styled with modern high-fashion drip: metallic titanium futuristic Juliet-style sport sunglasses, sleek silver over-ear headphones, heavy gold Cuban chain, and luxury oversized streetwear jacket/sneakers"
+  ],
+  "stage_1_master_keyframe_4k": {
+    "output_path": "public/assets/hero_v6_base_4k.png",
+    "model": "gemini-3-pro-image",
+    "aspect_ratio": "16:9",
+    "size": "4K",
+    "prompt": "Ultra-sharp 4K architectural fashion-cinema wide shot inside an ultra-modern, moody-warm contemporary luxury art gallery loft in Milan-meets-Tokyo (NOT all white). The far main wall is a SOLID, continuous floor-to-ceiling warm smoked-concrete and dark travertine gallery wall with a real architectural floor baseboard grounded solidly on a dark honed stone floor—NO floating walls or gaps. Across the left and upper concrete wall is a striking, tasteful contemporary fine-art urban graffiti mural (bold charcoal calligraphy, warm gold ochre splashes, deep cobalt blue, muted terracotta, and chalk-white street-art textures—curated luxury gallery aesthetic like Basquiat meets Dior). Mounted directly onto the solid central section of the wall under a warm museum spotlight is a monumental straight-on frontal ornate antique gold baroque picture frame containing a museum-grade Rembrandt chiaroscuro oil painting portrait of an attractive Brazilian couple in their early 30s (dark-haired man with short neat beard and dark-haired woman, warm poised expressions, lips closed). Standing on the left side of the gallery on a solid dark travertine pedestal is a classical Greco-Roman white marble bust of Apollo styled with modern luxury drip: metallic silver-titanium futuristic wraparound Juliet-style sport sunglasses, sleek silver over-ear headphones around his head, and a chunky gold chain over a draped luxury black-and-gold streetwear hoodie; behind it to the far left stands a classical marble statue wearing a tailored luxury oversized bomber jacket. In the right foreground, standing at a natural three-quarter rear-side profile (facing left-forward DIRECTLY TOWARD the framed painting so the camera sees their natural side profiles, relaxed shoulders, and genuine eye-line locked onto the artwork) is the EXACT SAME real contemporary Brazilian couple: the man (in relaxed off-white structured overshirt, charcoal-olive tailored pants, luxury white sneakers) holds a sleek modern smartphone in front of him at chest height with his thumb visibly poised to tap the screen while looking directly up at the framed portrait; the woman beside him (in a sleek terracotta silk dress and modern sneakers) stands naturally close with her head turned toward the framed painting, living expressive eyes, authentic relaxed human body language, zero robotic stiffness, crisp grounded contact shadows under all shoes and pedestals. Shot on ARRI Alexa 65 35mm cinema lens, dramatic warm gallery spotlights mixed with side window daylight, razor-sharp 4K detail, zero text, zero watermark."
+  },
+  "stage_2_locked_identity_styles": [
+    {
+      "id": "vangogh",
+      "output_path": "media_raw/v6_paintings/painting_02_vangogh.png",
+      "prompt": "Transform this exact oil portrait of this exact Brazilian couple—keeping 100% identical facial features, likeness, eye positions, hair silhouettes, shoulder alignment, and exact composition—into a museum-grade Vincent van Gogh post-impressionist oil painting on canvas. Preserve both people's exact recognizable faces and pose while rendering their clothing, brushwork, and background in thick swirling impasto oil strokes, luminous starry cobalt blue, deep ultramarine, and radiant golden-ochre swirls. Full-bleed edge-to-edge canvas painting, no frame, no text."
+    },
+    {
+      "id": "klimt",
+      "output_path": "media_raw/v6_paintings/painting_03_klimt.png",
+      "prompt": "Transform this exact oil portrait of this exact Brazilian couple—keeping 100% identical facial features, likeness, eye positions, hair silhouettes, shoulder alignment, and exact two-person composition (BOTH the man and the woman MUST remain clearly visible in the exact same positions)—into a museum-grade Gustav Klimt Golden Phase Viennese Art Nouveau painting. Keep both recognizable faces painted in warm luminous oil realism while transforming their garments and entire background into shimmering real gold-leaf mosaic patterns, bronze geometric ornaments, and gilded spirals. Full-bleed edge-to-edge painting, no frame, no text."
+    },
+    {
+      "id": "monet",
+      "output_path": "media_raw/v6_paintings/painting_04_monet.png",
+      "prompt": "Transform this exact oil portrait of this exact Brazilian couple—keeping 100% identical facial features, likeness, eye positions, hair silhouettes, shoulder alignment, and exact two-person composition (BOTH the man and the woman MUST remain clearly visible in the exact same positions)—into a museum-grade Claude Monet French Impressionist oil painting. Render both recognizable people and the sunlit background in luminous broken impressionist brushwork, dappled afternoon sunlight, soft lavender, sage green, warm cream, and blooming Giverny garden florals softly behind them. Full-bleed edge-to-edge canvas painting, no frame, no text."
+    }
+  ],
+  "stage_3_live_action_4k_video": {
+    "model": "gemini-omni-1.2-flash",
+    "output_raw": "media_raw/hero_v6_live_4k_raw.mp4",
+    "duration": "10s",
+    "resolution": "4k",
+    "aspect": "16:9",
+    "prompt": "Ultra-sharp 4K candid cinema shot on ARRI Alexa 65 inside this modern moody-warm concrete, curated graffiti, and designer-styled Greek marble statue art gallery. Single very gentle, ultra-smooth slow cinematic dolly-in keeping the ornate gold baroque frame, the Apollo marble bust wearing metallic Juliet sport sunglasses and headphones on the left, and the contemporary Brazilian couple in the right foreground cleanly framed throughout the full 10 seconds. Authentic, 100% lifelike human acting—ZERO robotic staring or stiff posture: standing in natural three-quarter rear-side profile FACING THE FRAMED PAINTING, the man glances naturally between his smartphone and the framed artwork, making THREE clear, relaxed thumb taps on his phone screen (at roughly 2.2s, 5.1s, and 7.7s) while keeping his gaze engaged with the painting right after each tap. Beside him, the woman breathes naturally, shifts her posture softly, watches the framed portrait intently, and briefly turns her head in profile to exchange a genuine warm subtle smile with him after seeing the artwork. Warm gallery spotlights softly gleam across the antique gold frame carvings and marble surfaces. Pure realistic cinema footage, crisp 4K UHD detail, steady continuous camera, zero cuts, zero morphing."
+  }
+}

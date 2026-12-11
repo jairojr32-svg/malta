@@ -1,0 +1,86 @@
+{
+  "project": "Atelier by Malta — Hero Film V5 (4K UHD)",
+  "objective": "Create a hyper-realistic 4K cinema looping hero video in a contemporary luxury art gallery with curated fine-art urban graffiti on architectural concrete/limestone walls, where a real modern Brazilian couple stands naturally admiring their own framed portrait while the man taps his smartphone 3 times—switching ONLY the painting style inside the ornate gold frame (Rembrandt -> Van Gogh -> Gustav Klimt -> Claude Monet) while preserving 100% of the EXACT SAME COUPLE'S faces, likeness, and pose, locked to the exact millisecond of each smartphone tap via 4K planar tracking VFX.",
+  "technical_standards": {
+    "image_model": "gemini-3-pro-image",
+    "image_resolution": "4K",
+    "video_model": "gemini-omni-1.2-flash",
+    "video_resolution": "3840x2160",
+    "fps": 24,
+    "duration_seconds": 10,
+    "camera_system": "ARRI Alexa 65, 35mm Master Anamorphic lens, T2.0 natural depth of field",
+    "color_science": "Warm architectural daylight, refined cream-travertine and matte charcoal-concrete palette harmonizing with #dcdcd0 / #e5e4da / #171612 / #7d5a1c",
+    "human_realism_laws": [
+      "Natural relaxed posture with subtle organic weight shifts and genuine breathing",
+      "Living expressive eyes with natural blinks, warm relaxed glances between smartphone, painting, and partner—ZERO robotic staring or stiff mannequin posture",
+      "Subtle closed-lip natural affection and micro-expressions—ZERO uncanny forced teeth smiles",
+      "100% grounded footwear with crisp physical contact shadows on honed stone floor"
+    ]
+  },
+  "stage_1_master_keyframe_4k": {
+    "output_path": "public/assets/hero_v5_base_4k.png",
+    "aspect_ratio": "16:9",
+    "size": "4K",
+    "scene_architecture": {
+      "environment": "Ultra-modern contemporary Soho/Milan luxury art loft gallery blending warm pale travertine limestone and smooth architectural concrete walls with a refined, museum-grade curated contemporary urban graffiti mural in the background—subtle expressive charcoal calligraphy, abstract ivory chalk arcs, muted gold-ochre drips, and restrained terracotta/cobalt brush accents painted artfully across the architectural concrete wall (tasteful like a luxury Dior/Basquiat gallery installation, never messy or cluttered).",
+      "lighting": "Crisp warm late-afternoon Mediterranean sunlight streaming diagonally through tall industrial steel-framed gallery windows on the left, casting soft geometric light shafts across the concrete-graffiti wall, gleaming gold frame carvings, and polished pale concrete-marble floor.",
+      "composition_zones": {
+        "lower_left_safe_zone": "Clean uncluttered pale stone floor and soft gallery light on the lower-left third to hold editorial typography cleanly.",
+        "center_focal_piece": "A monumental, straight-on frontal sculpted antique gold baroque picture frame (clearly defined rectangular inner canvas opening, parallel to the camera plane for razor-sharp 4K detail) mounted cleanly on a calm matte cream architectural panel floating slightly off the graffiti-textured gallery wall.",
+        "painting_inside_frame_initial": "A breathtaking museum-grade Rembrandt chiaroscuro oil portrait of a warm, attractive Brazilian couple in their early 30s standing close together in three-quarter view—man with dark short hair and light groomed beard, woman with long dark wavy hair—painted in luminous golden baroque oil impasto against a deep velvety umber background.",
+        "foreground_right_couple": "Standing naturally on the right third of the gallery at three-quarter rear-side profile admiring the framed artwork is the EXACT SAME real contemporary Brazilian couple in quiet-luxury streetwear-tailoring (man in relaxed cream linen overshirt over white tee, tailored sand trousers, clean white leather sneakers, holding a sleek modern smartphone naturally at chest/waist level with his thumb poised on the screen; woman beside him in an effortless terracotta silk slip dress and clean white sneakers, hand resting gently near his arm, relaxed living body language, natural eye gaze toward the artwork)."
+      }
+    },
+    "prompt": "Ultra-sharp 4K architectural fashion-cinema wide shot inside a sun-drenched contemporary luxury art gallery loft in Milan-meets-Soho. Smooth pale architectural concrete and warm travertine walls feature an upscale, tasteful curated fine-art urban graffiti mural across the far gallery wall—sophisticated abstract charcoal-black calligraphic strokes, soft chalk-white arcs, warm ochre-gold drips, and delicate muted slate-blue painterly graffiti accents (elevated Basquiat-meets-Dior gallery aesthetic, refined and harmonious, never messy). Centered slightly left-of-right on a clean matte off-white floating gallery panel hangs a monumental straight-on frontal ornate antique gold baroque picture frame containing a museum-grade Rembrandt chiaroscuro oil painting portrait of an attractive Brazilian couple in their early 30s (dark-haired man with short neat beard and dark-haired woman with warm poised expression, lips closed) painted in rich golden impasto light. Standing naturally on the right third of the room in relaxed candid three-quarter profile admiring their portrait is the EXACT SAME real modern Brazilian couple in contemporary quiet-luxury fashion: the man wears a relaxed ivory linen overshirt, tailored warm sand trousers, and minimalist white leather sneakers, holding a modern smartphone naturally in both hands/one hand with his thumb resting clearly over the screen; the woman beside him wears an effortless flowing terracotta silk midi dress and white sneakers, leaning slightly with natural candid warmth and relaxed human posture (living eyes, authentic body language, zero stiff mannequin pose, zero uncanny grin). Crisp diagonal golden afternoon sunbeams stream from tall windows on the left across the polished stone floor, leaving the lower-left floor clean and luminous. Shot on ARRI Alexa 65, 35mm cinema lens, realistic contact shadows under every shoe, razor-sharp 4K textures, zero text, zero watermark."
+  },
+  "stage_2_locked_identity_master_paintings_4k": {
+    "method": "Extract exact inner canvas crop from hero_v5_base_4k.png as identity anchor (painting_01_rembrandt.png), then generate 3 strictly identity-locked style transformations via Nano Banana Pro (--edit painting_01_rembrandt.png) preserving 100% of the exact same couple's facial likeness, hair, pose, head positions, and framing.",
+    "styles": [
+      {
+        "id": "rembrandt",
+        "label": "Rembrandt",
+        "era": "Chiaroscuro · 1642",
+        "source": "Direct 4K inner canvas crop from hero_v5_base_4k.png"
+      },
+      {
+        "id": "vangogh",
+        "label": "Van Gogh",
+        "era": "Impasto · 1889",
+        "output_path": "media_raw/v5_paintings/painting_02_vangogh.png",
+        "prompt": "Transform this exact oil portrait of this exact Brazilian couple—keeping 100% identical facial features, likeness, eye positions, hair silhouettes, shoulder alignment, and exact composition—into a museum-grade Vincent van Gogh post-impressionist oil painting on canvas. Preserve both people's exact recognizable faces and pose while rendering their clothing, skin brushwork, and background in thick swirling impasto oil strokes, luminous starry cobalt blue, deep ultramarine, and radiant golden-ochre swirls behind them. Edge-to-edge full-bleed canvas painting, no picture frame, no text."
+      },
+      {
+        "id": "klimt",
+        "label": "Gustav Klimt",
+        "era": "Folha de Ouro · 1907",
+        "output_path": "media_raw/v5_paintings/painting_03_klimt.png",
+        "prompt": "Transform this exact oil portrait of this exact Brazilian couple—keeping 100% identical facial features, likeness, eye positions, hair silhouettes, shoulder alignment, and exact two-person composition (BOTH the man and the woman MUST remain clearly visible in the exact same positions)—into a museum-grade Gustav Klimt Golden Phase Viennese Art Nouveau painting. Keep both faces rendered in warm luminous painterly oil realism while transforming their garments and the entire background into intricate shimmering real gold-leaf mosaic patterns, bronze geometric rectangles, and delicate gilded spirals. Edge-to-edge full-bleed artwork, no picture frame, no text."
+      },
+      {
+        "id": "monet",
+        "label": "Claude Monet",
+        "era": "Impressionismo · 1899",
+        "output_path": "media_raw/v5_paintings/painting_04_monet.png",
+        "prompt": "Transform this exact oil portrait of this exact Brazilian couple—keeping 100% identical facial features, likeness, eye positions, hair silhouettes, shoulder alignment, and exact two-person composition (BOTH the man and the woman MUST remain clearly visible in the exact same positions)—into a museum-grade Claude Monet French Impressionist oil painting. Render both recognizable people and the sunlit background in luminous broken impressionist brushwork, dappled afternoon sunlight, soft lavender, sage green, warm cream, and blooming Giverny garden florals softly behind them. Edge-to-edge full-bleed canvas painting, no picture frame, no text."
+      }
+    ]
+  },
+  "stage_3_live_action_4k_video": {
+    "model": "gemini-omni-1.2-flash",
+    "output_raw": "media_raw/hero_v5_live_4k_raw.mp4",
+    "duration": "10s",
+    "resolution": "4k",
+    "aspect": "16:9",
+    "camera_and_acting_direction": {
+      "camera_motion": "Single gentle, ultra-steady cinematic dolly-in glide (~8% subtle forward push over 10s, maintaining the ornate gold frame cleanly inside frame throughout so planar tracking locks sub-pixel across all 240 frames).",
+      "human_acting": "100% natural, unhurried candid cinema acting: the man looks naturally down at his smartphone, gives THREE distinct relaxed thumb taps on the screen (around 2.3s, 5.1s, and 7.7s), looking up after each tap to see the artwork with subtle authentic delight; the woman breathes naturally, blinks organically, shifts her weight slightly, glances warmly between the painting and her partner with a soft natural closed-lip smile—completely lifelike, zero robotic stiffness.",
+      "frame_stability": "The ornate gold baroque frame and its Rembrandt painting remain physically steady and solid on the gallery wall while natural sunlight softly shifts across the concrete-graffiti gallery."
+    },
+    "prompt": "Ultra-sharp 4K candid cinema shot on ARRI Alexa 65 inside this contemporary cream-concrete and curated fine-art graffiti gallery. Single ultra-smooth, very gentle slow dolly-in forward glide keeping the entire ornate gold baroque frame and the contemporary Brazilian couple cleanly framed throughout the full 10 seconds. Authentic, completely lifelike human movement—ZERO robotic staring or stiff posture: standing naturally on the right, the man breathes gently, glances down at his smartphone, and makes THREE clear, natural thumb taps on his phone screen (at roughly 2.3 seconds, 5.1 seconds, and 7.7 seconds), looking back up toward the framed portrait after each tap with genuine relaxed curiosity. Beside him, the woman shifts her posture softly, blinks naturally, looks warmly up at the painting and briefly exchanges an affectionate, subtle closed-lip smile with him as they enjoy the artwork together. Diagonal warm afternoon sunlight gently shimmers across the polished stone floor, the curated graffiti wall, and the sculpted gold baroque frame. Pure realistic cinema footage, crisp 4K UHD textures, steady continuous camera, zero cuts, zero morphing."
+  },
+  "stage_4_vfx_4k_planar_compositing": {
+    "description": "Detect exact timestamps of the 3 thumb taps via visual frame inspection, track the 4 inner corners of the ornate gold frame across all 240 frames in 4K (3840x2160) via OpenCV feature-matched planar homography with temporal smoothing, composite the 4 identity-locked 4K paintings (Rembrandt -> Van Gogh -> Klimt -> Monet) cleanly inside the inner frame aperture with an organic golden-brushstroke luminous wipe (0.38s) triggered at the EXACT frame of each smartphone tap, preserving the frame's real inner recessed shadow and live gallery sunlight luminance modulation.",
+    "output_final_web_4k": "public/videos/hero_loop_4k.mp4",
+    "encoding": "3840x2160, H.264 High Profile Level 5.1, CRF 17, Lanczos + Luma-only unsharp, yuv420p, +faststart, silent (-an)"
+  }
+}
