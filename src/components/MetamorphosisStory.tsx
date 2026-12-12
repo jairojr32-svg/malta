@@ -134,17 +134,40 @@ export const MetamorphosisStory: React.FC<MetamorphosisStoryProps> = ({
       setRevealed(true);
       return;
     }
+
+    const revealIfVisible = () => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight + 180 && r.bottom > -120) {
+        setRevealed(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (revealIfVisible()) return;
+
     const obs = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
+        if (entries.some((e) => e.isIntersecting) || revealIfVisible()) {
           setRevealed(true);
           obs.disconnect();
+          window.removeEventListener('scroll', onScroll);
         }
       },
       { threshold: 0.01, rootMargin: '240px 0px 240px 0px' }
     );
+    const onScroll = () => {
+      if (revealIfVisible()) {
+        obs.disconnect();
+        window.removeEventListener('scroll', onScroll);
+      }
+    };
     obs.observe(el);
-    return () => obs.disconnect();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      obs.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   useEffect(() => {
