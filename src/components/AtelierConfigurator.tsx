@@ -84,9 +84,7 @@ interface AtelierConfiguratorProps {
 
 export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
   selectedMasterId,
-  selectedFrameId,
   onSelectMaster,
-  onSelectFrameId,
   onModalChange,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -120,7 +118,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
   const [previewReady, setPreviewReady] = useState(true);
 
   const [selectedSize, setSelectedSize] = useState<FrameSize>(FRAME_SIZES[1]);
-  const [selectedFrame, setSelectedFrame] = useState<FrameStyle>(FRAME_STYLES[0]);
+  const selectedFrame: FrameStyle = FRAME_STYLES[0];
   const [selectedFinish, setSelectedFinish] = useState<FinishOption>(FINISH_OPTIONS[2]);
 
   const [viewMode, setViewMode] = useState<'studio' | 'compare' | 'loupe' | 'wall'>('studio');
@@ -143,13 +141,6 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'pix' | 'card'>('pix');
   const [copiedSpec, setCopiedSpec] = useState(false);
-
-  // Sincroniza moldura escolhida no MasterDetailModal
-  useEffect(() => {
-    if (!selectedFrameId) return;
-    const found = FRAME_STYLES.find((f) => f.id === selectedFrameId);
-    if (found) setSelectedFrame(found);
-  }, [selectedFrameId]);
 
   const activeMaster = useMemo(
     () => MASTER_ARTISTS.find((m) => m.id === selectedMasterId) || MASTER_ARTISTS[1],
@@ -357,11 +348,6 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
     setUploadedName(null);
     setDemoId(id);
     triggerGeneration();
-  };
-
-  const handlePickFrame = (fr: FrameStyle) => {
-    setSelectedFrame(fr);
-    onSelectFrameId?.(fr.id);
   };
 
   const handleRoomPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -619,7 +605,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                 Componha sua <span className="editorial-italic">obra.</span>
               </h2>
               <p className="mt-1 text-xs text-[#4c453b]">
-                Teste sua foto, mestre, tamanho e moldura ao vivo — você só paga se amar.
+                Teste sua foto, mestre, tamanho e acabamento ao vivo — você só paga se amar.
               </p>
             </div>
 
@@ -1268,77 +1254,47 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
               <p className="mt-2.5 text-[11px] text-[#6e6659]">{selectedSize.usage}</p>
             </div>
 
-            {/* 04 & 05 — MOLDURA & SUPERFÍCIE */}
-            <div className="grid grid-cols-1 gap-6 py-5 sm:grid-cols-2">
-              <div>
-                <p className="mono mb-3 text-[10px] uppercase tracking-[0.2em] text-[#6e6659]">
-                  04 · Moldura · {selectedFrame.shortLabel}
+            {/* 04 — SUPERFÍCIE + MOLDURA EXCLUSIVA INCLUSA */}
+            <div className="py-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="mono text-[10px] uppercase tracking-[0.2em] text-[#6e6659]">
+                  04 · Superfície
                 </p>
-                <div className="grid grid-cols-4 gap-2 sm:flex sm:items-center sm:gap-4">
-                  {FRAME_STYLES.map((fr) => {
-                    const active = fr.id === selectedFrame.id;
-                    return (
-                      <button
-                        key={fr.id}
-                        type="button"
-                        onClick={() => handlePickFrame(fr)}
-                        title={fr.name}
-                        className={`group flex min-h-[60px] flex-col items-center justify-center rounded-[14px] border py-2 transition-colors sm:min-h-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:py-0 ${
-                          active
-                            ? 'border-[#1a1714]/35 bg-[#f4f2eb]/80 sm:bg-transparent'
-                            : 'border-[#1a1714]/12 bg-[#f4f2eb]/40 sm:bg-transparent'
-                        }`}
-                      >
-                        <span
-                          className={`h-8 w-8 rounded-full border border-[#1a1714]/25 transition-transform sm:h-7 sm:w-7 ${
-                            active
-                              ? 'scale-105 ring-2 ring-[#1a1714] ring-offset-2 ring-offset-[#d8d2c6]'
-                              : 'group-hover:scale-105'
-                          }`}
-                          style={{ background: fr.swatch }}
-                        />
-                        <span
-                          className={`mt-1.5 text-[10px] ${
-                            active ? 'font-medium text-[#1a1714]' : 'text-[#6e6659]'
-                          }`}
-                        >
-                          {fr.shortLabel}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] text-[#4c453b]">
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-3 rounded-full border border-[#1a1714]/25"
+                    style={{ background: selectedFrame.swatch }}
+                  />
+                  <span>Moldura Arabesco Dourada 4 cm · Inclusa</span>
+                </span>
               </div>
 
-              <div>
-                <p className="mono mb-3 text-[10px] uppercase tracking-[0.2em] text-[#6e6659]">
-                  05 · Superfície
-                </p>
-                <div className="grid grid-cols-3 gap-2 sm:gap-1.5">
-                  {FINISH_OPTIONS.map((fin) => {
-                    const active = fin.id === selectedFinish.id;
-                    return (
-                      <button
-                        key={fin.id}
-                        type="button"
-                        onClick={() => setSelectedFinish(fin)}
-                        className={`flex min-h-[52px] flex-col items-center justify-center rounded-[14px] border px-1.5 py-2 text-center transition-colors sm:min-h-0 sm:rounded-full sm:px-0 ${
-                          active
-                            ? 'border-[#1a1714] bg-[#1a1714] text-[#efeae0]'
-                            : 'border-[#1a1714]/15 bg-[#f4f2eb]/45 text-[#4c453b] hover:border-[#1a1714]/45 hover:text-[#1a1714]'
-                        }`}
-                      >
-                        <span className="text-[10.5px] font-medium leading-none">
-                          {fin.shortLabel}
-                        </span>
-                        <span className="mt-1 text-[9.5px] leading-none opacity-75 tabular-nums">
-                          {fin.extraPrice === 0 ? 'Incluso' : `+R$${fin.extraPrice}`}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="grid grid-cols-3 gap-2">
+                {FINISH_OPTIONS.map((fin) => {
+                  const active = fin.id === selectedFinish.id;
+                  return (
+                    <button
+                      key={fin.id}
+                      type="button"
+                      onClick={() => setSelectedFinish(fin)}
+                      className={`flex min-h-[52px] flex-col items-center justify-center rounded-[14px] border px-2 py-2.5 text-center transition-colors sm:rounded-full ${
+                        active
+                          ? 'border-[#1a1714] bg-[#1a1714] text-[#efeae0]'
+                          : 'border-[#1a1714]/15 bg-[#f4f2eb]/45 text-[#4c453b] hover:border-[#1a1714]/45 hover:text-[#1a1714]'
+                      }`}
+                    >
+                      <span className="text-[11px] font-medium leading-none">
+                        {fin.shortLabel}
+                      </span>
+                      <span className="mt-1 text-[9.5px] leading-none opacity-75 tabular-nums">
+                        {fin.extraPrice === 0 ? 'Incluso' : `+R$${fin.extraPrice}`}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+              <p className="mt-2.5 text-[11px] text-[#6e6659]">{selectedFinish.subtitle}</p>
             </div>
 
             {/* FECHAMENTO: ODÔMETRO DE PREÇO + CTA MAGNÉTICO + SELO DE PROVENIÊNCIA */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { FRAME_STYLES, type FrameStyle, type MasterArtist } from '../data/atelierData';
 import { MuseumFrame } from './MuseumFrame';
@@ -14,20 +14,12 @@ export const MasterDetailModal: React.FC<MasterDetailModalProps> = ({
   onClose,
   onChooseMaster,
 }) => {
-  const [frameIdx, setFrameIdx] = useState(0);
   const frameTiltRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setFrameIdx(0);
-  }, [master?.id]);
 
   useEffect(() => {
     if (!master) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') setFrameIdx((i) => (i + 1) % FRAME_STYLES.length);
-      if (e.key === 'ArrowLeft')
-        setFrameIdx((i) => (i - 1 + FRAME_STYLES.length) % FRAME_STYLES.length);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -35,7 +27,7 @@ export const MasterDetailModal: React.FC<MasterDetailModalProps> = ({
 
   if (!master) return null;
 
-  const activeFrame = FRAME_STYLES[frameIdx];
+  const activeFrame = FRAME_STYLES[0];
 
   const handleStageMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || !frameTiltRef.current) return;
@@ -82,7 +74,7 @@ export const MasterDetailModal: React.FC<MasterDetailModalProps> = ({
           <X className="h-4 w-4" />
         </button>
 
-        {/* Palco escuro interativo 3D com sheen especular real nas 4 molduras barrocas */}
+        {/* Palco escuro interativo 3D com a moldura oficial Arabesco Dourada */}
         <div
           onPointerMove={handleStageMove}
           onPointerLeave={resetStage}
@@ -94,36 +86,21 @@ export const MasterDetailModal: React.FC<MasterDetailModalProps> = ({
             ref={frameTiltRef}
             className="w-full max-w-[196px] transition-transform duration-200 ease-out will-change-transform sm:max-w-[260px] md:max-w-[290px]"
           >
-            <MuseumFrame frameId={activeFrame.id} shadowVariant="dark" interactiveLighting>
+            <MuseumFrame frameId="gold" shadowVariant="dark" interactiveLighting>
               <img src={master.image} alt={master.name} className="h-full w-full object-cover" />
             </MuseumFrame>
           </div>
 
-          <div className="mt-4 flex items-center gap-1 sm:mt-5 sm:gap-1.5">
-            {FRAME_STYLES.map((f, idx) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-label={`Moldura ${f.name}`}
-                aria-pressed={idx === frameIdx}
-                onClick={() => setFrameIdx(idx)}
-                className="flex h-11 w-11 items-center justify-center rounded-full"
-              >
-                <span
-                  className={`h-8 w-8 rounded-full border transition-transform sm:h-7 sm:w-7 ${
-                    idx === frameIdx
-                      ? 'scale-110 border-[#efeae0] ring-2 ring-[#c8ae78]/70'
-                      : 'border-[#efeae0]/25 hover:scale-105'
-                  }`}
-                  style={{ background: f.swatch }}
-                />
-              </button>
-            ))}
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#c8ae78]/25 bg-[#12110e]/50 px-3.5 py-1.5 sm:mt-5">
+            <span
+              aria-hidden="true"
+              className="h-3 w-3 rounded-full border border-[#efeae0]/40"
+              style={{ background: activeFrame.swatch }}
+            />
+            <span className="mono text-[10px] uppercase tracking-[0.16em] text-[#d8ccb6]">
+              Moldura {activeFrame.name} · Inclusa
+            </span>
           </div>
-          <p className="mt-1.5 text-xs text-[#b8afa0]">
-            {activeFrame.name}
-            <span className="hidden opacity-70 md:inline"> · Use ← / → para alternar</span>
-          </p>
         </div>
 
         {/* Ficha curatorial */}
@@ -144,12 +121,12 @@ export const MasterDetailModal: React.FC<MasterDetailModalProps> = ({
                 segundos com a sua própria foto.
               </p>
               <p>
-                <span className="font-medium text-[#161511]">Formatos:</span> 16×21 cm até 64×94 cm
-                · A partir de R$ 147.
+                <span className="font-medium text-[#161511]">Moldura exclusiva:</span> Arabesco
+                Dourada de galeria (4 cm), já montada e pronta para a parede.
               </p>
               <p>
-                <span className="font-medium text-[#161511]">Entrega:</span> quadro emoldurado
-                pronto para a parede com frete grátis Brasil.
+                <span className="font-medium text-[#161511]">Formatos e envio:</span> 16×21 cm até
+                64×94 cm · A partir de R$ 147 com frete grátis Brasil.
               </p>
             </div>
           </div>
@@ -159,15 +136,12 @@ export const MasterDetailModal: React.FC<MasterDetailModalProps> = ({
               type="button"
               onClick={() => {
                 const id = master.id;
-                const frId = activeFrame.id;
                 onClose();
-                onChooseMaster(id, frId);
+                onChooseMaster(id, 'gold');
               }}
               className="btn-primary min-h-[50px] w-full sm:min-h-[42px]"
             >
-              <span>
-                Pintar com {master.shortName} · {activeFrame.shortLabel}
-              </span>
+              <span>Pintar com {master.shortName}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

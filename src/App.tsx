@@ -297,9 +297,10 @@ export function App() {
         {/* IV · PERGUNTAS CHIAROSCURO (SPOTLIGHT 3000K + 4 PILARES DE CONFIANÇA) */}
         <ChiaroscuroFaq />
 
-        {/* GRAND FINALE MONUMENTAL + WORDMARK SCROLL-DRIVEN + CTA MAGNÉTICO */}
+        {/* GRAND FINALE MONUMENTAL + PAREDE DO ATELIÊ + WORDMARK SCROLL-DRIVEN */}
         <GrandFinaleFooter
           onStartNow={() => jumpTo('atelier')}
+          onSelectMaster={handleChooseMaster}
           onJumpTo={jumpTo}
           onReplayIntro={handleReplayIntro}
         />

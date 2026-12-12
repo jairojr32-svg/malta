@@ -596,7 +596,7 @@ export const MastersExhibition: React.FC<MastersExhibitionProps> = ({
               >
                 <button
                   type="button"
-                  data-cursor={isCenter ? '4 Molduras' : 'Centralizar'}
+                  data-cursor={isCenter ? 'Ver obra' : 'Centralizar'}
                   onClick={() => {
                     if (dragRef.current.moved > 8) return;
                     if (isCenter) {
@@ -607,7 +607,7 @@ export const MastersExhibition: React.FC<MastersExhibitionProps> = ({
                   }}
                   aria-label={
                     isCenter
-                      ? `Testar 4 molduras em ${master.name}`
+                      ? `Ver detalhes da obra de ${master.name}`
                       : `Centralizar obra de ${master.name}`
                   }
                   className="group relative block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714]"
@@ -623,7 +623,7 @@ export const MastersExhibition: React.FC<MastersExhibitionProps> = ({
                     />
                     {isCenter && (
                       <span className="pointer-events-none absolute right-2.5 top-2.5 hidden items-center rounded-full border border-[#efeae0]/25 bg-[#12110e]/75 px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.14em] text-[#efeae0] opacity-0 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100 sm:inline-flex">
-                        4 molduras
+                        Ver detalhes
                       </span>
                     )}
                   </MuseumFrame>
@@ -715,7 +715,7 @@ export const MastersExhibition: React.FC<MastersExhibitionProps> = ({
               onClick={() => onInspectMaster(activeMaster)}
               className="inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3 text-[10.5px] font-medium uppercase tracking-[0.14em] text-[#4c453b] transition-colors hover:bg-[#1a1714]/6 hover:text-[#1a1714] sm:h-8"
             >
-              Molduras
+              Detalhes
             </button>
 
             <span aria-hidden="true" className="h-4 w-[1px] shrink-0 bg-[#1a1714]/14 sm:hidden" />

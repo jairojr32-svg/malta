@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Expand, X } from 'lucide-react';
-import { TESTIMONIALS } from '../data/atelierData';
 import { MuseumFrame } from './MuseumFrame';
 
 interface MetamorphosisStoryProps {
@@ -23,73 +22,76 @@ interface CollectorCard {
 
 const COLLECTOR_CARDS: CollectorCard[] = [
   {
-    id: 'mariana',
+    id: 'fernanda-pai',
     masterId: 'rembrandt',
-    quote: TESTIMONIALS[0].quote,
-    author: TESTIMONIALS[0].author,
-    city: TESTIMONIALS[0].meta,
+    quote:
+      'Meu pai fez 70 anos e detesta ganhar roupa ou relógio. Peguei uma foto dele tomando café no sítio, sem ele saber. Quando abriu o quadro na frente dos netos, a voz embargou e ele pendurou no mesmo dia no escritório.',
+    author: 'Fernanda Bastos',
+    city: 'Curitiba, PR',
     master: 'Rembrandt',
     size: '36 × 48 cm',
-    frameLabel: 'Arabesco 24k Dourada',
-    artworkSrc: '/assets/demos/couple_rembrandt.webp',
+    frameLabel: 'Arabesco Dourada',
+    artworkSrc: '/assets/collectors/collector_01_rembrandt_pai.webp',
   },
   {
-    id: 'rafael',
-    masterId: 'davinci',
-    quote: TESTIMONIALS[1].quote,
-    author: TESTIMONIALS[1].author,
-    city: TESTIMONIALS[1].meta,
-    master: 'Leonardo da Vinci',
-    size: '46 × 64 cm',
-    frameLabel: 'Arabesco 24k Dourada',
-    artworkSrc: '/assets/masters/davinci.webp',
-  },
-  {
-    id: 'claudia',
-    masterId: 'vangogh',
-    quote: TESTIMONIALS[2].quote,
-    author: TESTIMONIALS[2].author,
-    city: TESTIMONIALS[2].meta,
-    master: 'Van Gogh',
+    id: 'camila-pacoca',
+    masterId: 'vermeer',
+    quote:
+      'A Paçoca tem 14 anos e manda na casa inteira. Fiz a prévia no susto achando que ia ficar caricato, mas quando vi a luz de janela no pelo dela eu comprei na hora. Todo amigo que entra no apê tira foto do quadro.',
+    author: 'Camila Duarte',
+    city: 'São Paulo, SP',
+    master: 'Johannes Vermeer',
     size: '27 × 36 cm',
-    frameLabel: 'Arabesco 24k Dourada',
-    artworkSrc: '/assets/demos/couple_vangogh.webp',
+    frameLabel: 'Arabesco Dourada',
+    artworkSrc: '/assets/collectors/collector_03_vermeer_gato.webp',
   },
   {
-    id: 'henrique',
+    id: 'juliana-klimt',
     masterId: 'klimt',
     quote:
-      'A folha de ouro do estilo Klimt pegando a luz do fim de tarde na sala virou o assunto de toda visita. A moldura Arabesco pessoalmente é ainda mais impressionante.',
-    author: 'Henrique & Camila',
-    city: 'Rio de Janeiro, RJ',
+      'Comprei pra mim mesma no dia em que assinei a chave do meu primeiro apartamento. Mandei uma foto que eu amava do meu aniversário e o dourado do Klimt com a moldura deixou minha sala com cara de galeria de verdade.',
+    author: 'Juliana Tavares',
+    city: 'Salvador, BA',
     master: 'Gustav Klimt',
-    size: '46 × 64 cm',
-    frameLabel: 'Arabesco 24k Dourada',
-    artworkSrc: '/assets/demos/couple_klimt.webp',
+    size: '36 × 48 cm',
+    frameLabel: 'Arabesco Dourada',
+    artworkSrc: '/assets/collectors/collector_04_klimt_mulher.webp',
   },
   {
-    id: 'lucas',
-    masterId: 'rembrandt',
+    id: 'thiago-bento',
+    masterId: 'vangogh',
     quote:
-      'Nosso golden virou um nobre do século XVII na parede do escritório. Todo mundo para pra olhar a expressão dele — preservaram até o olhar carinhoso.',
-    author: 'Lucas & Paula',
-    city: 'Campinas, SP',
-    master: 'Rembrandt',
+      'O Bento é um vira-lata caramelo que a gente adotou na estrada há oito anos. Ver a carinha dele com aquela pincelada grossa do Van Gogh na parede da sala é a coisa mais bonita da casa — e a prévia saiu antes de eu terminar o café.',
+    author: 'Thiago Mendonça',
+    city: 'Belo Horizonte, MG',
+    master: 'Van Gogh',
     size: '27 × 36 cm',
-    frameLabel: 'Arabesco 24k Dourada',
-    artworkSrc: '/assets/demos/pet_oil.webp',
+    frameLabel: 'Arabesco Dourada',
+    artworkSrc: '/assets/collectors/collector_05_vangogh_caramelo.webp',
   },
   {
-    id: 'fernanda',
+    id: 'rafael-avos',
+    masterId: 'davinci',
+    quote:
+      'Peguei uma foto antiga da minha vó com meu vô, toda amarelada do álbum da sala. Ele já faleceu há seis anos. Quando entreguei o quadro no domingo de Páscoa, ela sentou no sofá e ficou passando a mão na moldura em silêncio.',
+    author: 'Rafael Nogueira',
+    city: 'Florianópolis, SC',
+    master: 'Leonardo da Vinci',
+    size: '46 × 64 cm',
+    frameLabel: 'Arabesco Dourada',
+    artworkSrc: '/assets/collectors/collector_02_davinci_avos.webp',
+  },
+  {
+    id: 'patricia-helena',
     masterId: 'monet',
     quote:
-      'Mandei uma foto simples do jardim com minha filha. Em um minuto recebi a prévia estilo Monet — nem pensei duas vezes, aprovei na hora.',
-    author: 'Fernanda Vasconcelos',
-    city: 'Florianópolis, SC',
+      'A Helena cresce tão rápido que dá um aperto no peito. Escolhemos uma foto dela no parque aos seis anos e pedimos no estilo Monet. Chegou super bem embalado em cinco dias e virou a peça principal do corredor.',
+    author: 'Patrícia Almeida',
+    city: 'Porto Alegre, RS',
     master: 'Claude Monet',
-    size: '36 × 48 cm',
-    frameLabel: 'Arabesco 24k Dourada',
-    artworkSrc: '/assets/masters/monet.webp',
+    size: '46 × 64 cm',
+    frameLabel: 'Arabesco Dourada',
+    artworkSrc: '/assets/collectors/collector_06_monet_filha.webp',
   },
 ];
 
@@ -139,7 +141,7 @@ export const MetamorphosisStory: React.FC<MetamorphosisStoryProps> = ({
           obs.disconnect();
         }
       },
-      { threshold: 0.14 }
+      { threshold: 0.01, rootMargin: '240px 0px 240px 0px' }
     );
     obs.observe(el);
     return () => obs.disconnect();

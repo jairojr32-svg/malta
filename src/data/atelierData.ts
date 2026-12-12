@@ -274,34 +274,10 @@ export const FRAME_STYLES: FrameStyle[] = [
   {
     id: 'gold',
     name: 'Arabesco Dourada',
-    shortLabel: 'Dourada',
-    subtitle: 'Entalhe clássico · 4 cm',
+    shortLabel: 'Arabesco Dourada',
+    subtitle: 'Entalhe barroco clássico · 4 cm · Inclusa',
     swatch: 'linear-gradient(135deg, #edd184 0%, #9b7325 55%, #d3ae5c 100%)',
     cssClass: 'frame-gold',
-  },
-  {
-    id: 'white',
-    name: 'Branca',
-    shortLabel: 'Branca',
-    subtitle: 'Neutra de galeria',
-    swatch: '#f5f4ef',
-    cssClass: 'frame-white',
-  },
-  {
-    id: 'black',
-    name: 'Preta',
-    shortLabel: 'Preta',
-    subtitle: 'Contraste contemporâneo',
-    swatch: '#181714',
-    cssClass: 'frame-black',
-  },
-  {
-    id: 'ivory',
-    name: 'Marfim',
-    shortLabel: 'Marfim',
-    subtitle: 'Madeira clara suave',
-    swatch: 'linear-gradient(135deg, #ead8b8 0%, #bca177 100%)',
-    cssClass: 'frame-ivory',
   },
 ];
 
