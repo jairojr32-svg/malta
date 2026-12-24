@@ -14,26 +14,53 @@ import {
   Sparkles,
   Award,
   Copy,
+  Info,
+  Ruler,
+  ZoomIn,
+  RefreshCw,
+  Download,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import {
+  CARD_INSTALLMENTS,
   DEMO_PHOTOS,
   FINISH_OPTIONS,
   FRAME_SIZES,
   FRAME_STYLES,
   MASTER_ARTISTS,
+  PIX_DISCOUNT_RATE,
+  VARIANT_PRICE_MATRIX,
+  getEffectivePrice,
+  getVariantPrice,
+  isFinishAvailableForSize,
   type FinishOption,
   type FrameSize,
+  type FrameSizeCode,
   type FrameStyle,
+  type FrameStyleId,
 } from '../data/atelierData';
+import {
+  generateAtelierArtwork,
+  preparePhotoForAtelierAI,
+  type PreparedPhoto,
+} from '../utils/atelierAiClient';
 import { MuseumFrame } from './MuseumFrame';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+function formatBRL(value: number): string {
+  const fixed = value.toFixed(2);
+  const [intPart, decPart] = fixed.split('.');
+  const withThousands = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `R$ ${withThousands},${decPart}`;
+}
 
 const PriceOdometer: React.FC<{ value: number; className?: string }> = ({
   value,
   className = '',
 }) => {
-  const formatted = `R$ ${value.toFixed(2).replace('.', ',')}`;
+  const formatted = formatBRL(value);
   const chars = formatted.split('');
   return (
     <span className={`inline-flex items-baseline tabular-nums ${className}`} aria-label={formatted}>
@@ -74,17 +101,106 @@ const PriceOdometer: React.FC<{ value: number; className?: string }> = ({
   );
 };
 
+// Silhueta arquitetônica 1:1 (pessoa de 1,70 m segurando o quadro montado na vertical)
+const ScalePersonSvg: React.FC<{
+  widthCm: number;
+  heightCm: number;
+  active: boolean;
+}> = ({ widthCm, heightCm, active }) => {
+  // Base centrada no peito (y ~ 118 cm para quadros pequenos, descendo proporcionalmente até A1)
+  const topY = Math.min(160, Math.round(118 + heightCm * 0.45));
+  const rectY = topY - heightCm;
+  const handY = rectY + heightCm * 0.5;
+  const halfW = widthCm / 2;
+
+  return (
+    <svg
+      viewBox="-44 -176 88 180"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      focusable="false"
+      className="h-[54px] w-full sm:h-[58px]"
+    >
+      <g transform="scale(1 -1)">
+        {/* Silhueta humana de 1,70 m */}
+        <g
+          className={
+            active
+              ? 'fill-[#efeae0]/42 transition-colors duration-200'
+              : 'fill-[#1a1714]/22 transition-colors duration-200 group-hover:fill-[#1a1714]/32'
+          }
+        >
+          <ellipse cx="0" cy="161" rx="7" ry="8.4" />
+          <rect x="-3.4" y="149" width="6.8" height="8" />
+          <path d="M3.2 153C10 152.5 15.5 150 17.8 146C18.6 142.5 18.2 138 16.6 133.5C14.2 126 11.2 120 10.2 114C10.4 107 12 100 13.4 94C14 88 13.8 80 13.2 72C12.6 60 11.8 50 11 42C10.4 32 9.8 22 9.4 14C9.2 10 9.2 7 9.4 5C10.6 3.6 12.4 2.6 13.8 1.8L13.8 0L3.6 0L3.8 6C3.9 10 4 14 4.2 20C4.5 30 4.8 40 4.6 48C4.2 58 2.8 68 0.8 74L0 76L-0.8 74C-2.8 68 -4.2 58 -4.6 48C-4.8 40 -4.5 30 -4.2 20C-4 14 -3.9 10 -3.8 6L-3.6 0L-13.8 0L-13.8 1.8C-12.4 2.6 -10.6 3.6 -9.4 5C-9.2 7 -9.2 10 -9.4 14C-9.8 22 -10.4 32 -11 42C-11.8 50 -12.6 60 -13.2 72C-13.8 80 -14 88 -13.4 94C-12 100 -10.4 107 -10.2 114C-11.2 120 -14.2 126 -16.6 133.5C-18.2 138 -18.6 142.5 -17.8 146C-15.5 150 -10 152.5 -3.2 153Z" />
+        </g>
+
+        {/* Braços segurando a moldura */}
+        <line
+          x1="-11.5"
+          y1="139"
+          x2={-halfW}
+          y2={handY}
+          strokeWidth="4.2"
+          strokeLinecap="round"
+          className={active ? 'stroke-[#efeae0]/48' : 'stroke-[#1a1714]/26'}
+        />
+        <line
+          x1="11.5"
+          y1="139"
+          x2={halfW}
+          y2={handY}
+          strokeWidth="4.2"
+          strokeLinecap="round"
+          className={active ? 'stroke-[#efeae0]/48' : 'stroke-[#1a1714]/26'}
+        />
+
+        {/* Quadro em escala exata */}
+        <rect
+          x={-halfW}
+          y={rectY}
+          width={widthCm}
+          height={heightCm}
+          rx="1.2"
+          strokeWidth={active ? '3.4' : '2.8'}
+          className={
+            active
+              ? 'fill-[#efeae0] stroke-[#c8ae78]'
+              : 'fill-[#f4f2eb] stroke-[#1a1714]/80'
+          }
+        />
+
+        {/* Mãos */}
+        <circle
+          cx={-halfW}
+          cy={handY}
+          r="3.2"
+          className={active ? 'fill-[#c8ae78]' : 'fill-[#1a1714]/45'}
+        />
+        <circle
+          cx={halfW}
+          cy={handY}
+          r="3.2"
+          className={active ? 'fill-[#c8ae78]' : 'fill-[#1a1714]/45'}
+        />
+      </g>
+    </svg>
+  );
+};
+
 interface AtelierConfiguratorProps {
   selectedMasterId: string;
-  selectedFrameId?: FrameStyle['id'];
+  selectedFrameId?: FrameStyleId;
   onSelectMaster: (id: string) => void;
-  onSelectFrameId?: (frameId: FrameStyle['id']) => void;
+  onSelectFrameId?: (frameId: FrameStyleId) => void;
   onModalChange?: (open: boolean) => void;
 }
 
 export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
   selectedMasterId,
+  selectedFrameId: propFrameId,
   onSelectMaster,
+  onSelectFrameId,
   onModalChange,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -110,16 +226,67 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
   const studioScaleRef = useRef(0.95);
 
   const [demoId, setDemoId] = useState<string>('couple');
-  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
-  const [uploadedName, setUploadedName] = useState<string | null>(null);
+  const [uploadedPhoto, setUploadedPhoto] = useState<PreparedPhoto | null>(null);
+  const [generatedByMaster, setGeneratedByMaster] = useState<
+    Record<string, { dataUrl: string; modelUsed: string; durationMs: number }>
+  >({});
+  const [aiPhase, setAiPhase] = useState<'idle' | 'preparing' | 'analyzing' | 'painting' | 'error'>(
+    'idle'
+  );
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiElapsedSec, setAiElapsedSec] = useState<number>(0);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+
+  const aiAbortRef = useRef<AbortController | null>(null);
+  const aiTickRef = useRef<number | null>(null);
+  const uploadedPreviewRef = useRef<string | null>(null);
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [previewReady, setPreviewReady] = useState(true);
 
-  const [selectedSize, setSelectedSize] = useState<FrameSize>(FRAME_SIZES[1]);
-  const selectedFrame: FrameStyle = FRAME_STYLES[0];
-  const [selectedFinish, setSelectedFinish] = useState<FinishOption>(FINISH_OPTIONS[2]);
+  const uploadedUrl = uploadedPhoto?.previewUrl ?? null;
+  const uploadedName = uploadedPhoto?.fileName ?? null;
+
+  // Padrão oficial: A3 (34×46 cm), Dourada Arabesco (ou prop externa), Papel sem vidro
+  const [selectedSize, setSelectedSize] = useState<FrameSize>(FRAME_SIZES[3]);
+  const [localFrameId, setLocalFrameId] = useState<FrameStyleId>(propFrameId ?? 'gold');
+  const [selectedFinish, setSelectedFinish] = useState<FinishOption>(FINISH_OPTIONS[0]);
+  const [autoSwitchNote, setAutoSwitchNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (propFrameId && propFrameId !== localFrameId) {
+      setLocalFrameId(propFrameId);
+    }
+  }, [propFrameId]);
+
+  const selectedFrame: FrameStyle = useMemo(
+    () => FRAME_STYLES.find((f) => f.id === localFrameId) || FRAME_STYLES[3],
+    [localFrameId]
+  );
+
+  const handleSelectFrame = (frameId: FrameStyleId) => {
+    setLocalFrameId(frameId);
+    onSelectFrameId?.(frameId);
+  };
+
+  const handleSelectSize = (size: FrameSize) => {
+    setSelectedSize(size);
+    // Regra oficial: no tamanho A1, "Papel com vidro" não é oferecido
+    if (!isFinishAvailableForSize(size.code, selectedFinish.id)) {
+      setSelectedFinish(FINISH_OPTIONS[0]);
+      setAutoSwitchNote(
+        'No tamanho A1 (64 × 94 cm), o acabamento foi ajustado para "Papel sem vidro" (vidro não disponível neste formato).'
+      );
+    } else {
+      setAutoSwitchNote(null);
+    }
+  };
+
+  const handleSelectFinish = (finish: FinishOption) => {
+    if (!isFinishAvailableForSize(selectedSize.code, finish.id)) return;
+    setSelectedFinish(finish);
+    setAutoSwitchNote(null);
+  };
 
   const [viewMode, setViewMode] = useState<'studio' | 'compare' | 'loupe' | 'wall'>('studio');
   const [compareSplit, setCompareSplit] = useState(50);
@@ -137,8 +304,10 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
   const [showScaleGuide, setShowScaleGuide] = useState(true);
   const dragOffsetRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
 
-  // Dossiê de Encomenda (Checkout)
+  // Modais: Dossiê de Encomenda + Guias Informativos (Molduras / Acabamentos) + Zoom de foto
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [infoModal, setInfoModal] = useState<'frame' | 'finish' | null>(null);
+  const [zoomedSwatch, setZoomedSwatch] = useState<{ src: string; title: string } | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'pix' | 'card'>('pix');
   const [copiedSpec, setCopiedSpec] = useState(false);
 
@@ -153,24 +322,31 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
   );
 
   const studioScale = useMemo(() => {
-    const map: Record<string, number> = {
-      '16x21': 0.87,
-      '27x36': 0.93,
-      '36x48': 0.98,
-      '46x64': 1.02,
-      '64x94': 1.06,
+    const map: Record<FrameSizeCode, number> = {
+      A6: 0.8,
+      A5: 0.85,
+      A4: 0.9,
+      A3: 0.95,
+      A2: 1.0,
+      A1: 1.06,
     };
-    return map[selectedSize.id] ?? 0.95;
-  }, [selectedSize.id]);
+    return map[selectedSize.code] ?? 0.95;
+  }, [selectedSize.code]);
   studioScaleRef.current = studioScale;
+
+  useEffect(() => {
+    uploadedPreviewRef.current = uploadedPhoto?.previewUrl ?? null;
+  }, [uploadedPhoto]);
 
   useEffect(() => {
     return () => {
       timersRef.current.forEach((id) => window.clearTimeout(id));
+      if (aiTickRef.current !== null) window.clearInterval(aiTickRef.current);
+      aiAbortRef.current?.abort();
       if (tiltRafRef.current !== null) cancelAnimationFrame(tiltRafRef.current);
-      if (uploadedUrl) URL.revokeObjectURL(uploadedUrl);
+      if (uploadedPreviewRef.current) URL.revokeObjectURL(uploadedPreviewRef.current);
     };
-  }, [uploadedUrl]);
+  }, []);
 
   useEffect(() => {
     const stageEl = stageRef.current;
@@ -196,21 +372,30 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
     };
   }, []);
 
-  const showMobileDock = stageOutOfView && controlsInView && !checkoutOpen;
+  const anyModalOpen = checkoutOpen || infoModal !== null || zoomedSwatch !== null;
+  const showMobileDock = stageOutOfView && controlsInView && !anyModalOpen;
 
   const scrollToStage = () => {
     stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   useEffect(() => {
-    onModalChange?.(checkoutOpen);
-    if (!checkoutOpen) return;
+    onModalChange?.(anyModalOpen);
+    if (!anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCheckoutOpen(false);
+      if (e.key === 'Escape') {
+        if (zoomedSwatch) {
+          setZoomedSwatch(null);
+        } else if (infoModal) {
+          setInfoModal(null);
+        } else {
+          setCheckoutOpen(false);
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [checkoutOpen, onModalChange]);
+  }, [anyModalOpen, zoomedSwatch, infoModal, onModalChange]);
 
   const runTiltLoop = () => {
     const cur = tiltCurrentRef.current;
@@ -275,27 +460,34 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
     }
   }, [studioScale, viewMode]);
 
+  const activeGenerated = uploadedPhoto ? generatedByMaster[activeMaster.id] || null : null;
+  const isAiBusy = aiPhase === 'preparing' || aiPhase === 'analyzing' || aiPhase === 'painting';
+
   const originalSrc = uploadedUrl || activeDemo.original;
 
   const artworkSrc = useMemo(() => {
-    if (uploadedUrl) return uploadedUrl;
+    if (uploadedPhoto) {
+      return activeGenerated ? activeGenerated.dataUrl : uploadedPhoto.previewUrl;
+    }
     if (!previewReady) return activeDemo.original;
     return activeDemo.variants[activeMaster.id] || activeMaster.image;
-  }, [uploadedUrl, previewReady, activeDemo, activeMaster]);
+  }, [uploadedPhoto, activeGenerated, previewReady, activeDemo, activeMaster]);
 
   const artworkFilter = useMemo(() => {
+    if (uploadedPhoto) {
+      // Obra real gerada pelo Nano Banana Pro não usa nenhum filtro CSS artificial
+      return 'none';
+    }
     if (!previewReady) return 'none';
-    if (uploadedUrl) return activeMaster.canvasFilter;
     if (demoId === 'pet') {
       return activeMaster.id === 'rembrandt' ? 'none' : activeMaster.canvasFilter;
     }
     return activeMaster.demoFilter;
-  }, [uploadedUrl, previewReady, demoId, activeMaster]);
+  }, [uploadedPhoto, previewReady, demoId, activeMaster]);
 
-  const totalPrice = selectedSize.price + selectedFinish.extraPrice;
-  const pixPrice = totalPrice * 0.97;
-  const installmentPrice = totalPrice / 12;
-  const fmtBRL = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
+  const totalPrice = getEffectivePrice(selectedSize.code, selectedFrame.id, selectedFinish.id);
+  const pixPrice = Math.floor(totalPrice * (1 - PIX_DISCOUNT_RATE) * 100) / 100;
+  const installmentPrice = totalPrice / CARD_INSTALLMENTS;
 
   // Curvas ópticas do Dimmer Contínuo (14:00 -> 18:00 Hora Dourada -> 22:00 Galeria)
   const dusk = (wallHour - 14) / 8;
@@ -311,10 +503,88 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
     return { label: 'Luz de galeria', kelvin: '2400K' };
   }, [wallHour]);
 
-  const triggerGeneration = (masterId?: string) => {
+  const stopAiTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
+    if (aiTickRef.current !== null) {
+      window.clearInterval(aiTickRef.current);
+      aiTickRef.current = null;
+    }
+  };
+
+  const runLiveTransformation = async (photo: PreparedPhoto, masterId: string) => {
+    stopAiTimers();
+    aiAbortRef.current?.abort();
+    const controller = new AbortController();
+    aiAbortRef.current = controller;
+
+    setAiError(null);
+    setAiPhase('analyzing');
+    setIsGenerating(true);
+    setAiElapsedSec(0);
+
+    const startedAt = Date.now();
+    aiTickRef.current = window.setInterval(() => {
+      setAiElapsedSec(Math.max(1, Math.floor((Date.now() - startedAt) / 1000)));
+    }, 500);
+
+    const paintPhaseTid = window.setTimeout(() => {
+      setAiPhase((prev) => (prev === 'analyzing' ? 'painting' : prev));
+    }, 2200);
+    timersRef.current.push(paintPhaseTid);
+
+    try {
+      const result = await generateAtelierArtwork({
+        imageBase64: photo.base64,
+        mimeType: photo.mimeType,
+        masterId,
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted) return;
+      stopAiTimers();
+
+      setGeneratedByMaster((prev) => ({
+        ...prev,
+        [masterId]: {
+          dataUrl: result.imageDataUrl!,
+          modelUsed: result.modelUsed || 'gemini-3-pro-image',
+          durationMs: result.durationMs || Date.now() - startedAt,
+        },
+      }));
+      setAiPhase('idle');
+      setIsGenerating(false);
+      setPreviewReady(true);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      stopAiTimers();
+      const message =
+        err instanceof Error ? err.message : 'Não foi possível gerar a obra agora. Tente novamente.';
+      setAiError(message);
+      setAiPhase('error');
+      setIsGenerating(false);
+    }
+  };
+
+  const triggerGeneration = (masterId?: string, forceRegenerate = false) => {
+    const targetMasterId = masterId || activeMaster.id;
     if (masterId) onSelectMaster(masterId);
+
+    // Se o usuário já enviou a própria foto, gera ao vivo com Gemini + Nano Banana Pro (ou usa o cache instantâneo)
+    if (uploadedPhoto) {
+      if (!forceRegenerate && generatedByMaster[targetMasterId]) {
+        aiAbortRef.current?.abort();
+        stopAiTimers();
+        setAiError(null);
+        setAiPhase('idle');
+        setIsGenerating(false);
+        return;
+      }
+      void runLiveTransformation(uploadedPhoto, targetMasterId);
+      return;
+    }
+
+    stopAiTimers();
     setIsGenerating(true);
     setPreviewReady(false);
 
@@ -328,26 +598,69 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
     timersRef.current.push(tid);
   };
 
-  const ingestFile = (file?: File | null) => {
+  const ingestFile = async (file?: File | null) => {
     if (!file || !file.type.startsWith('image/')) return;
-    if (uploadedUrl) URL.revokeObjectURL(uploadedUrl);
-    const url = URL.createObjectURL(file);
-    setUploadedUrl(url);
-    setUploadedName(file.name);
-    triggerGeneration();
+    stopAiTimers();
+    aiAbortRef.current?.abort();
+    setAiError(null);
+    setAiPhase('preparing');
+    setIsGenerating(true);
+
+    try {
+      const prepared = await preparePhotoForAtelierAI(file);
+      if (uploadedPhoto?.previewUrl) {
+        URL.revokeObjectURL(uploadedPhoto.previewUrl);
+      }
+      setUploadedPhoto(prepared);
+      setGeneratedByMaster({});
+      if (window.innerWidth < 1024) {
+        scrollToStage();
+      }
+      void runLiveTransformation(prepared, activeMaster.id);
+    } catch (err) {
+      setAiPhase('error');
+      setIsGenerating(false);
+      setAiError(
+        err instanceof Error ? err.message : 'Não foi possível processar esta foto. Tente JPG ou PNG.'
+      );
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    ingestFile(e.target.files?.[0]);
+    void ingestFile(e.target.files?.[0]);
     e.target.value = '';
   };
 
   const handleSelectDemo = (id: string) => {
-    if (uploadedUrl) URL.revokeObjectURL(uploadedUrl);
-    setUploadedUrl(null);
-    setUploadedName(null);
+    stopAiTimers();
+    aiAbortRef.current?.abort();
+    if (uploadedPhoto?.previewUrl) {
+      URL.revokeObjectURL(uploadedPhoto.previewUrl);
+    }
+    setUploadedPhoto(null);
+    setGeneratedByMaster({});
+    setAiPhase('idle');
+    setAiError(null);
     setDemoId(id);
-    triggerGeneration();
+
+    setIsGenerating(true);
+    setPreviewReady(false);
+    const tid = window.setTimeout(() => {
+      setPreviewReady(true);
+      const endTid = window.setTimeout(() => setIsGenerating(false), 260);
+      timersRef.current.push(endTid);
+    }, 200);
+    timersRef.current.push(tid);
+  };
+
+  const handleDownloadPreview = () => {
+    if (!activeGenerated) return;
+    const link = document.createElement('a');
+    link.href = activeGenerated.dataUrl;
+    link.download = `atelier-by-malta-${activeMaster.id}-${selectedSize.code.toLowerCase()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const handleRoomPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -413,7 +726,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
     }
   };
 
-  // Comparador Antes / Depois com directional lock (scroll vertical livre, arraste horizontal travado)
+  // Comparador Antes / Depois com directional lock
   const updateCompareFromClientX = (clientX: number, el: HTMLDivElement) => {
     const rect = el.getBoundingClientRect();
     const pct = Math.min(95, Math.max(5, ((clientX - rect.left) / rect.width) * 100));
@@ -524,21 +837,22 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
 
   const wallWidthPercent = useMemo(() => {
     const pxPerCm = 52 / 180;
-    return Math.min(34, Math.max(10, selectedSize.widthCm * pxPerCm * 1.38));
+    return Math.min(34, Math.max(8, selectedSize.widthCm * pxPerCm * 1.38));
   }, [selectedSize]);
 
   const specPlainText =
     `Atelier by Malta — Ficha da Obra\n` +
     `• Mestre: ${activeMaster.name}\n` +
-    `• Tamanho: ${selectedSize.dimensions} (${selectedSize.label})\n` +
-    `• Moldura: ${selectedFrame.name}\n` +
-    `• Superfície: ${selectedFinish.name}\n` +
+    `• Tamanho: ${selectedSize.code} (${selectedSize.dimensions})\n` +
+    `• Moldura: ${selectedFrame.name} (${selectedFrame.profileName})\n` +
+    `• Acabamento: ${selectedFinish.name}\n` +
+    `• Valor: ${formatBRL(totalPrice)}\n` +
     `• Pagamento preferido: ${
       paymentMethod === 'pix'
-        ? `Pix ${fmtBRL(pixPrice)} (3% off)`
-        : `Cartão até 12× de ${fmtBRL(installmentPrice)} (${fmtBRL(totalPrice)})`
+        ? `Pix ${formatBRL(pixPrice)} (5% off)`
+        : `Cartão até ${CARD_INSTALLMENTS}× de ${formatBRL(installmentPrice)} (${formatBRL(totalPrice)})`
     }\n` +
-    `• Incluso: Prévia grátis em 60s · Certificado numerado · Arquivo Digital 4K · Frete grátis Brasil`;
+    `• Incluso: Prévia grátis em 60s · Pronto para pendurar · Certificado numerado · Arquivo Digital 4K`;
 
   const whatsappSummary = encodeURIComponent(
     `Olá! Quero receber minha prévia gratuita do Atelier by Malta:\n` +
@@ -552,6 +866,11 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
       window.setTimeout(() => setCopiedSpec(false), 2000);
     });
   };
+
+  // Preço de referência (Linha Lisa + acabamento atual) para exibir diferenças reais nas molduras
+  const lisaBasePriceForCurrent = getEffectivePrice(selectedSize.code, 'white', selectedFinish.id);
+  // Preço de referência (Papel sem vidro + moldura atual) para exibir diferenças reais nos acabamentos
+  const paperBasePriceForCurrent = getEffectivePrice(selectedSize.code, selectedFrame.id, 'paper');
 
   return (
     <div
@@ -568,7 +887,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
       onDrop={(e) => {
         e.preventDefault();
         setIsDraggingFile(false);
-        ingestFile(e.dataTransfer.files?.[0]);
+        void ingestFile(e.dataTransfer.files?.[0]);
       }}
       className="relative flex min-h-[100svh] w-full items-center overflow-x-clip bg-transparent px-4 py-16 text-[#1a1714] sm:px-5 sm:py-20 md:px-10 md:py-24 lg:px-14"
     >
@@ -593,11 +912,11 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
         </div>
       )}
 
-      <div className="relative z-20 mx-auto grid w-full max-w-[1460px] grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
-        {/* ESQUERDA (6 COLS): PALCO VIVO DA OBRA 3D + SIMULADOR NA PAREDE */}
+      <div className="relative z-20 mx-auto grid w-full max-w-[1460px] grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        {/* ESQUERDA (6 COLS): PALCO VIVO DA OBRA 3D + SIMULADOR NA PAREDE (STICKY NO DESKTOP) */}
         <div
           ref={stageRef}
-          className="flex scroll-mt-[calc(74px+env(safe-area-inset-top))] flex-col items-center lg:col-span-6"
+          className="flex scroll-mt-[calc(74px+env(safe-area-inset-top))] flex-col items-center lg:sticky lg:top-24 lg:col-span-6"
         >
           <div className="mb-5 flex w-full flex-wrap items-center justify-between gap-3 sm:mb-6">
             <div>
@@ -605,7 +924,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                 Componha sua <span className="editorial-italic">obra.</span>
               </h2>
               <p className="mt-1 text-xs text-[#4c453b]">
-                Teste sua foto, mestre, tamanho e acabamento ao vivo — você só paga se amar.
+                Teste sua foto, mestre, tamanho, moldura e acabamento ao vivo — você só paga se amar.
               </p>
             </div>
 
@@ -671,6 +990,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                   >
                     <MuseumFrame
                       frameId={selectedFrame.id}
+                      sizeCode={selectedSize.code}
                       shadowVariant="light"
                       interactiveLighting
                     >
@@ -692,9 +1012,10 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                           style={{ filter: artworkFilter }}
                         />
 
-                        {uploadedUrl && (
-                          <span className="pointer-events-none absolute bottom-2 left-2 z-20 rounded-full bg-[#12110e]/75 px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.12em] text-[#efeae0] backdrop-blur-md">
-                            Simulação cromática · Arte real em 60s
+                        {uploadedUrl && activeGenerated && !isAiBusy && (
+                          <span className="pointer-events-none absolute bottom-2 left-2 z-20 inline-flex items-center gap-1.5 rounded-full bg-[#12110e]/80 px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.12em] text-[#efeae0] backdrop-blur-md">
+                            <Sparkles className="h-2.5 w-2.5 text-[#c8ae78]" />
+                            <span>Pintado ao vivo · {activeMaster.shortName}</span>
                           </span>
                         )}
 
@@ -787,26 +1108,94 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                         )}
 
                         <div
-                          aria-hidden="true"
-                          className={`pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(circle_at_center,rgba(200,174,120,0.24),rgba(18,18,14,0.72))] backdrop-blur-[3px] transition-opacity duration-300 ${
-                            isGenerating ? 'opacity-100' : 'opacity-0'
+                          aria-hidden={!isGenerating && !isAiBusy}
+                          className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(200,174,120,0.22),rgba(14,13,10,0.82))] px-5 text-center backdrop-blur-[4px] transition-opacity duration-300 ${
+                            isGenerating || isAiBusy ? 'opacity-100' : 'opacity-0'
                           }`}
-                        />
+                        >
+                          {isAiBusy && (
+                            <div className="flex flex-col items-center">
+                              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#c8ae78]/45 bg-[#12110e]/75 text-[#c8ae78] shadow-xl">
+                                <Loader2 className="h-5 w-5 animate-spin" />
+                              </div>
+                              <p className="mt-3 font-display text-base italic text-[#efeae0]">
+                                {aiPhase === 'preparing'
+                                  ? 'Preparando sua foto...'
+                                  : aiPhase === 'analyzing'
+                                  ? 'Analisando traços e expressão...'
+                                  : `Pintando no estilo ${activeMaster.shortName}...`}
+                              </p>
+                              <p className="mono mt-1.5 text-[9.5px] uppercase tracking-[0.16em] text-[#c8ae78]">
+                                {aiPhase === 'analyzing'
+                                  ? 'Gemini Curadoria Visual'
+                                  : 'Nano Banana Pro · 2K Fine Art'}
+                                {aiElapsedSec > 0 ? ` · ${aiElapsedSec}s` : ''}
+                              </p>
+                              <p className="mt-2 max-w-[230px] text-[10.5px] leading-snug text-[#efeae0]/70">
+                                Preservando cada traço do rosto na pincelada autêntica de{' '}
+                                {activeMaster.name}.
+                              </p>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </MuseumFrame>
                   </div>
 
-                  <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 text-[10.5px] font-medium uppercase tracking-[0.16em] text-[#4c453b] tabular-nums sm:mt-4 sm:gap-3">
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[10px] font-medium uppercase tracking-[0.15em] text-[#4c453b] tabular-nums sm:mt-5 sm:gap-2.5 sm:text-[10.5px]">
                     <span>{activeMaster.name}</span>
                     <span aria-hidden="true" className="h-2.5 w-[1px] bg-[#1a1714]/20" />
                     <span>
-                      {selectedSize.widthCm} × {selectedSize.heightCm} cm
+                      {selectedSize.code} · {selectedSize.widthCm} × {selectedSize.heightCm} cm
                     </span>
                     <span aria-hidden="true" className="h-2.5 w-[1px] bg-[#1a1714]/20" />
                     <span>{selectedFrame.name}</span>
                     <span aria-hidden="true" className="h-2.5 w-[1px] bg-[#1a1714]/20" />
                     <span>{selectedFinish.shortLabel}</span>
                   </div>
+
+                  {uploadedPhoto && aiPhase === 'error' && aiError && (
+                    <div className="mt-3 flex max-w-[420px] flex-wrap items-center justify-center gap-2 rounded-[12px] border border-[#8c3d32]/30 bg-[#f4f2eb]/90 px-3.5 py-2.5 text-center text-[11px] text-[#5e241c]">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#8c3d32]" />
+                      <span className="flex-1 text-left">{aiError}</span>
+                      <button
+                        type="button"
+                        onClick={() => triggerGeneration(activeMaster.id, true)}
+                        className="rounded-full bg-[#1a1714] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-[#efeae0]"
+                      >
+                        Tentar novamente
+                      </button>
+                    </div>
+                  )}
+
+                  {uploadedPhoto && activeGenerated && !isAiBusy && (
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => triggerGeneration(activeMaster.id, true)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#1a1714]/18 bg-[#f4f2eb]/75 px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#1a1714] transition-colors hover:border-[#1a1714] hover:bg-[#1a1714] hover:text-[#efeae0]"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                        <span>Nova pincelada</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode(viewMode === 'compare' ? 'studio' : 'compare')}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#1a1714]/18 bg-[#f4f2eb]/75 px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#1a1714] transition-colors hover:border-[#1a1714] hover:bg-[#1a1714] hover:text-[#efeae0]"
+                      >
+                        <MoveHorizontal className="h-3 w-3" />
+                        <span>{viewMode === 'compare' ? 'Ver só a pintura' : 'Antes / Depois'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadPreview}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#1a1714]/18 bg-[#f4f2eb]/75 px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#1a1714] transition-colors hover:border-[#1a1714] hover:bg-[#1a1714] hover:text-[#efeae0]"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>Baixar prévia</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -830,7 +1219,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                   style={{ opacity: dusk }}
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover will-change-[opacity]"
                 />
-                {/* Banho oblíquo de Hora Dourada (pico suave às 18:00) */}
+                {/* Banho oblíquo de Hora Dourada */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 mix-blend-soft-light"
@@ -898,7 +1287,11 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                     }px rgba(10,8,6,${0.34 + dusk * 0.34}))`,
                   }}
                 >
-                  <MuseumFrame frameId={selectedFrame.id} shadowVariant="none">
+                  <MuseumFrame
+                    frameId={selectedFrame.id}
+                    sizeCode={selectedSize.code}
+                    shadowVariant="none"
+                  >
                     <img
                       src={artworkSrc}
                       alt="Quadro em escala real na parede"
@@ -923,7 +1316,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
 
                   {showScaleGuide && (
                     <div className="mono pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#12120e]/75 px-2 py-0.5 text-[9px] tracking-[0.12em] text-[#efeae0] backdrop-blur-sm">
-                      {selectedSize.widthCm} × {selectedSize.heightCm} cm
+                      {selectedSize.code} · {selectedSize.widthCm} × {selectedSize.heightCm} cm
                     </div>
                   )}
                 </div>
@@ -955,6 +1348,13 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                     >
                       Centralizar
                     </button>
+                  )}
+
+                  {isAiBusy && (
+                    <span className="liquid-glass-dark inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#c8ae78]">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <span>Pintando {activeMaster.shortName}...</span>
+                    </span>
                   )}
                 </div>
               </div>
@@ -1007,8 +1407,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
 
         {/* DIREITA (6 COLS): FOLHA EDITORIAL ABERTA DIRETO NA PAREDE */}
         <div className="lg:col-span-6 lg:pl-4">
-          {/* BARRA STICKY LIVE-PREVIEW (MOBILE ONLY) */}
-          {/* DOCK MOBILE DE PRÉVIA AO VIVO (ancorado na zona do polegar, zero colisão com topo ou próxima seção!) */}
+          {/* DOCK MOBILE DE PRÉVIA AO VIVO */}
           <div
             aria-hidden={!showMobileDock}
             className={`fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[9990] mx-auto max-w-[420px] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden ${
@@ -1027,6 +1426,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
               >
                 <MuseumFrame
                   frameId={selectedFrame.id}
+                  sizeCode={selectedSize.code}
                   shadowVariant="none"
                   interactiveLighting={false}
                 >
@@ -1041,15 +1441,14 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
 
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="truncate text-[11px] font-medium text-[#1a1714]">
-                  {activeMaster.shortName} · {selectedSize.widthCm}×{selectedSize.heightCm} ·{' '}
-                  {selectedFrame.shortLabel}
+                  {activeMaster.shortName} · {selectedSize.code} · {selectedFrame.shortLabel}
                 </p>
                 <div className="mt-0.5 flex items-baseline gap-1.5">
                   <PriceOdometer
                     value={totalPrice}
                     className="font-display text-[15px] font-medium leading-none text-[#1a1714]"
                   />
-                  <span className="truncate text-[9.5px] uppercase tracking-[0.1em] text-[#6e6659]">
+                  <span className="truncate text-[9.5px] uppercase tracking-[0.08em] text-[#6e6659]">
                     · {selectedFinish.shortLabel}
                   </span>
                 </div>
@@ -1158,6 +1557,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
               <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-pl-4 px-4 py-1.5 sm:mx-0 sm:grid sm:grid-cols-8 sm:gap-2 sm:overflow-visible sm:px-0 sm:py-0">
                 {MASTER_ARTISTS.map((m) => {
                   const active = m.id === activeMaster.id;
+                  const hasCachedPaint = Boolean(uploadedPhoto && generatedByMaster[m.id]);
                   return (
                     <button
                       key={m.id}
@@ -1190,6 +1590,14 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                             <Check className="h-2 w-2" />
                           </span>
                         )}
+                        {!active && hasCachedPaint && (
+                          <span
+                            title="Sua obra neste estilo já está pronta"
+                            className="absolute right-1 top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#8c6a32] text-[#efeae0]"
+                          >
+                            <Sparkles className="h-2 w-2" />
+                          </span>
+                        )}
                       </div>
                       <span
                         className={`mt-1.5 w-full truncate text-[10px] ${
@@ -1204,97 +1612,324 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
               </div>
             </div>
 
-            {/* 03 — TAMANHO */}
+            {/* 03 — TAMANHO (6 FORMATOS OFICIAIS A6–A1 + SILHUETA 1,70M EM ESCALA) */}
             <div className="py-5">
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="mono text-[10px] uppercase tracking-[0.2em] text-[#6e6659]">
-                  03 · Tamanho · {selectedSize.label}
+                  03 · Tamanho ·{' '}
+                  <strong className="font-semibold text-[#1a1714]">{selectedSize.code}</strong>
                 </span>
                 <button
                   type="button"
-                  onClick={() => setViewMode(viewMode === 'wall' ? 'studio' : 'wall')}
-                  className="border-b border-[#1a1714]/35 pb-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-[#1a1714] transition-opacity hover:opacity-65"
+                  onClick={() => {
+                    setViewMode(viewMode === 'wall' ? 'studio' : 'wall');
+                    if (window.innerWidth < 1024) scrollToStage();
+                  }}
+                  className="inline-flex items-center gap-1.5 border-b border-[#1a1714]/35 pb-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#1a1714] transition-opacity hover:opacity-65"
                 >
-                  {viewMode === 'wall' ? 'Voltar ao estúdio' : 'Ver na parede'}
+                  <Ruler className="h-3 w-3 text-[#8c6a32]" />
+                  <span>
+                    {viewMode === 'wall' ? 'Voltar ao estúdio' : 'Ver o tamanho na parede'}
+                  </span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 sm:gap-2">
                 {FRAME_SIZES.map((sz) => {
-                  const active = sz.id === selectedSize.id;
+                  const active = sz.code === selectedSize.code;
+                  const cardPrice = getEffectivePrice(
+                    sz.code,
+                    selectedFrame.id,
+                    selectedFinish.id
+                  );
                   return (
                     <button
-                      key={sz.id}
+                      key={sz.code}
                       type="button"
-                      onClick={() => setSelectedSize(sz)}
-                      className={`relative flex min-h-[52px] flex-col items-center justify-center rounded-[14px] border px-0.5 py-2 text-center transition-all sm:min-h-0 sm:rounded-full sm:px-0 ${
+                      aria-pressed={active}
+                      onClick={() => handleSelectSize(sz)}
+                      className={`group relative flex flex-col items-center rounded-[14px] border px-1.5 py-2.5 text-center transition-all duration-200 ${
                         active
-                          ? 'border-[#1a1714] bg-[#1a1714] text-[#efeae0]'
-                          : 'border-[#1a1714]/15 bg-[#f4f2eb]/45 text-[#4c453b] hover:border-[#1a1714]/45 hover:text-[#1a1714]'
+                          ? 'border-[#1a1714] bg-[#1a1714] text-[#efeae0] shadow-[0_8px_22px_rgba(26,23,20,0.18)]'
+                          : 'border-[#1a1714]/15 bg-[#f4f2eb]/55 text-[#4c453b] hover:border-[#1a1714]/45 hover:bg-[#f4f2eb]/85 hover:text-[#1a1714]'
                       }`}
                     >
                       {sz.recommended && (
                         <span
                           title="Mais escolhido"
-                          className={`absolute -top-1 h-2 w-2 rounded-full ${
+                          className={`absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full ${
                             active ? 'bg-[#c8ae78]' : 'bg-[#8c6a32]'
                           }`}
                         />
                       )}
-                      <span className="whitespace-nowrap text-[11px] font-medium leading-none tracking-[-0.02em] tabular-nums sm:tracking-normal">
-                        {sz.widthCm}×{sz.heightCm}
+
+                      <ScalePersonSvg
+                        widthCm={sz.widthCm}
+                        heightCm={sz.heightCm}
+                        active={active}
+                      />
+
+                      <span className="mt-1.5 whitespace-nowrap text-[10.5px] font-medium leading-none tracking-[-0.01em] tabular-nums">
+                        {sz.widthCm} × {sz.heightCm}
                       </span>
-                      <span className="mt-1 whitespace-nowrap text-[9.5px] leading-none tracking-[-0.02em] opacity-75 tabular-nums sm:tracking-normal">
-                        R$ {Math.round(sz.price)}
+                      <span
+                        className={`mono mt-1 text-[9.5px] leading-none tracking-[0.12em] ${
+                          active ? 'text-[#c8ae78]' : 'text-[#6e6659]'
+                        }`}
+                      >
+                        {sz.code}
+                      </span>
+                      <span
+                        className={`mt-1.5 whitespace-nowrap text-[9.5px] font-medium leading-none tabular-nums ${
+                          active ? 'text-[#efeae0]/90' : 'text-[#4c453b]'
+                        }`}
+                      >
+                        {formatBRL(cardPrice)}
                       </span>
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-2.5 text-[11px] text-[#6e6659]">{selectedSize.usage}</p>
-            </div>
 
-            {/* 04 — SUPERFÍCIE + MOLDURA EXCLUSIVA INCLUSA */}
-            <div className="py-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="mono text-[10px] uppercase tracking-[0.2em] text-[#6e6659]">
-                  04 · Superfície
-                </p>
-                <span className="inline-flex items-center gap-1.5 text-[10.5px] text-[#4c453b]">
-                  <span
-                    aria-hidden="true"
-                    className="h-3 w-3 rounded-full border border-[#1a1714]/25"
-                    style={{ background: selectedFrame.swatch }}
-                  />
-                  <span>Moldura Arabesco Dourada 4 cm · Inclusa</span>
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#1a1714]/10 bg-[#f4f2eb]/55 px-3 py-2 text-[11px] text-[#4c453b]">
+                <span>
+                  <strong className="font-medium text-[#1a1714]">Indicado para:</strong>{' '}
+                  {selectedSize.usage}
                 </span>
               </div>
+              <p className="mt-1.5 text-[10.5px] text-[#6e6659]">
+                Medidas do quadro montado, já com a moldura (largura × altura). Pessoa de 1,70 m
+                para escala.
+              </p>
+            </div>
 
-              <div className="grid grid-cols-3 gap-2">
+            {/* 04 — MOLDURA (4 OPÇÕES REAIS COM FOTOS + GUIA DE MOLDURAS E TAMANHOS) */}
+            <div className="py-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="mono text-[10px] uppercase tracking-[0.2em] text-[#6e6659]">
+                    04 · Moldura ·{' '}
+                    <strong className="font-semibold text-[#1a1714]">{selectedFrame.name}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setInfoModal('frame')}
+                    aria-label="Ver detalhes de como funciona cada moldura e tabela por tamanho"
+                    title="Como funciona cada moldura e tabela por tamanho"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#1a1714]/18 bg-[#f4f2eb]/70 text-[#4c453b] transition-colors hover:border-[#1a1714] hover:bg-[#1a1714] hover:text-[#efeae0]"
+                  >
+                    <Info className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setInfoModal('frame')}
+                  className="border-b border-[#1a1714]/30 pb-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#4c453b] transition-colors hover:border-[#1a1714] hover:text-[#1a1714]"
+                >
+                  Como funciona · Tabela
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {FRAME_STYLES.map((frame) => {
+                  const active = frame.id === selectedFrame.id;
+                  const framePrice = getEffectivePrice(
+                    selectedSize.code,
+                    frame.id,
+                    selectedFinish.id
+                  );
+                  const diff = Math.round((framePrice - lisaBasePriceForCurrent) * 100) / 100;
+
+                  return (
+                    <button
+                      key={frame.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleSelectFrame(frame.id)}
+                      className={`group flex items-center gap-2.5 rounded-[14px] border p-2 pr-3 text-left transition-all duration-200 ${
+                        active
+                          ? 'border-[#1a1714] bg-[#1a1714] text-[#efeae0] shadow-[0_6px_18px_rgba(26,23,20,0.16)]'
+                          : 'border-[#1a1714]/15 bg-[#f4f2eb]/55 text-[#1a1714] hover:border-[#1a1714]/45 hover:bg-[#f4f2eb]/90'
+                      }`}
+                    >
+                      <div
+                        className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-[9px] border ${
+                          active ? 'border-[#c8ae78]/50' : 'border-[#1a1714]/12'
+                        }`}
+                      >
+                        <img
+                          src={frame.photo}
+                          alt={frame.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        {active && (
+                          <span className="absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#1a1714]/90 text-[#c8ae78]">
+                            <Check className="h-2.5 w-2.5" />
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-1">
+                          <span className="truncate text-[11.5px] font-medium leading-tight">
+                            {frame.shortLabel}
+                          </span>
+                        </div>
+                        <span
+                          className={`mt-0.5 block truncate text-[10px] leading-tight ${
+                            active ? 'text-[#efeae0]/72' : 'text-[#6e6659]'
+                          }`}
+                        >
+                          {frame.hint}
+                        </span>
+                        <span
+                          className={`mono mt-1 block text-[9.5px] leading-none tabular-nums ${
+                            active
+                              ? 'text-[#c8ae78]'
+                              : diff > 0
+                              ? 'text-[#8c6a32]'
+                              : 'text-[#6e6659]'
+                          }`}
+                        >
+                          {diff > 0 ? `+${formatBRL(diff)}` : formatBRL(framePrice)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <p className="mt-2.5 text-[11px] leading-relaxed text-[#6e6659]">
+                <strong className="font-medium text-[#1a1714]">{selectedFrame.profileName}:</strong>{' '}
+                {selectedFrame.specs}. {selectedFrame.description}
+              </p>
+            </div>
+
+            {/* 05 — ACABAMENTO (3 OPÇÕES COM FOTOS + REGRA REAL DO TAMANHO A1) */}
+            <div className="py-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="mono text-[10px] uppercase tracking-[0.2em] text-[#6e6659]">
+                    05 · Acabamento ·{' '}
+                    <strong className="font-semibold text-[#1a1714]">{selectedFinish.name}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setInfoModal('finish')}
+                    aria-label="Comparar acabamentos"
+                    title="Comparar acabamentos"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#1a1714]/18 bg-[#f4f2eb]/70 text-[#4c453b] transition-colors hover:border-[#1a1714] hover:bg-[#1a1714] hover:text-[#efeae0]"
+                  >
+                    <Info className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setInfoModal('finish')}
+                  className="border-b border-[#1a1714]/30 pb-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#4c453b] transition-colors hover:border-[#1a1714] hover:text-[#1a1714]"
+                >
+                  Comparar superfícies
+                </button>
+              </div>
+
+              <div className="space-y-2">
                 {FINISH_OPTIONS.map((fin) => {
-                  const active = fin.id === selectedFinish.id;
+                  const available = isFinishAvailableForSize(selectedSize.code, fin.id);
+                  const active = available && fin.id === selectedFinish.id;
+                  const exactPrice = getVariantPrice(selectedSize.code, selectedFrame.id, fin.id);
+                  const diff =
+                    exactPrice !== null
+                      ? Math.round((exactPrice - paperBasePriceForCurrent) * 100) / 100
+                      : null;
+
                   return (
                     <button
                       key={fin.id}
                       type="button"
-                      onClick={() => setSelectedFinish(fin)}
-                      className={`flex min-h-[52px] flex-col items-center justify-center rounded-[14px] border px-2 py-2.5 text-center transition-colors sm:rounded-full ${
-                        active
-                          ? 'border-[#1a1714] bg-[#1a1714] text-[#efeae0]'
-                          : 'border-[#1a1714]/15 bg-[#f4f2eb]/45 text-[#4c453b] hover:border-[#1a1714]/45 hover:text-[#1a1714]'
+                      disabled={!available}
+                      aria-pressed={active}
+                      onClick={() => handleSelectFinish(fin)}
+                      className={`group flex w-full items-center gap-3 rounded-[14px] border p-2 pr-3.5 text-left transition-all duration-200 ${
+                        !available
+                          ? 'cursor-not-allowed border-[#1a1714]/10 bg-[#f4f2eb]/25 text-[#6e6659]/65 opacity-60'
+                          : active
+                          ? 'border-[#1a1714] bg-[#1a1714] text-[#efeae0] shadow-[0_6px_18px_rgba(26,23,20,0.16)]'
+                          : 'border-[#1a1714]/15 bg-[#f4f2eb]/55 text-[#1a1714] hover:border-[#1a1714]/45 hover:bg-[#f4f2eb]/90'
                       }`}
                     >
-                      <span className="text-[11px] font-medium leading-none">
-                        {fin.shortLabel}
-                      </span>
-                      <span className="mt-1 text-[9.5px] leading-none opacity-75 tabular-nums">
-                        {fin.extraPrice === 0 ? 'Incluso' : `+R$${fin.extraPrice}`}
-                      </span>
+                      <div
+                        className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-[9px] border ${
+                          active ? 'border-[#c8ae78]/50' : 'border-[#1a1714]/12'
+                        }`}
+                      >
+                        <img
+                          src={fin.photo}
+                          alt={fin.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                        {active && (
+                          <span className="absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#1a1714]/90 text-[#c8ae78]">
+                            <Check className="h-2.5 w-2.5" />
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-[12px] font-medium leading-tight">
+                          {fin.name}
+                        </span>
+                        <span
+                          className={`mt-0.5 block truncate text-[10.5px] leading-tight ${
+                            active ? 'text-[#efeae0]/72' : 'text-[#6e6659]'
+                          }`}
+                        >
+                          {available ? fin.hint : 'Não oferecido no formato A1 (64 × 94 cm)'}
+                        </span>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        {!available ? (
+                          <span className="mono rounded-full border border-[#1a1714]/15 px-2 py-0.5 text-[9px] uppercase tracking-[0.1em] text-[#6e6659]">
+                            Indisponível A1
+                          </span>
+                        ) : diff === 0 ? (
+                          <span
+                            className={`mono text-[10px] uppercase tracking-[0.12em] ${
+                              active ? 'text-[#c8ae78]' : 'text-[#6e6659]'
+                            }`}
+                          >
+                            {fin.id === 'paper' ? 'Base' : 'Mesmo valor'}
+                          </span>
+                        ) : (
+                          <span
+                            className={`mono text-[10.5px] font-medium tabular-nums ${
+                              active ? 'text-[#c8ae78]' : 'text-[#8c6a32]'
+                            }`}
+                          >
+                            +{formatBRL(diff ?? 0)}
+                          </span>
+                        )}
+                      </div>
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-2.5 text-[11px] text-[#6e6659]">{selectedFinish.subtitle}</p>
+
+              {autoSwitchNote && (
+                <p className="mt-2.5 rounded-[10px] border border-[#8c6a32]/25 bg-[#f4f2eb]/75 px-3 py-2 text-[11px] text-[#4c453b]">
+                  {autoSwitchNote}
+                </p>
+              )}
+              {selectedSize.code === 'A1' && !autoSwitchNote && (
+                <p className="mt-2 text-[10.5px] text-[#6e6659]">
+                  No tamanho A1 (64 × 94 cm), o acabamento &ldquo;Papel com vidro&rdquo; não é
+                  oferecido.
+                </p>
+              )}
             </div>
 
             {/* FECHAMENTO: ODÔMETRO DE PREÇO + CTA MAGNÉTICO + SELO DE PROVENIÊNCIA */}
@@ -1307,11 +1942,12 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                       className="font-display text-[2.25rem] font-normal leading-none tracking-[-0.025em] text-[#1a1714]"
                     />
                     <span className="mono text-[10px] uppercase tracking-[0.16em] text-[#8c6a32]">
-                      Frete Grátis
+                      Pronto p/ pendurar
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs text-[#4c453b] tabular-nums">
-                    12× {fmtBRL(installmentPrice)} · Pix {fmtBRL(pixPrice)} (3% off)
+                    <strong className="font-medium text-[#1a1714]">{formatBRL(pixPrice)}</strong> no
+                    Pix (5% off) · ou {CARD_INSTALLMENTS}× {formatBRL(installmentPrice)}
                   </p>
                 </div>
 
@@ -1333,7 +1969,11 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                   />
                   <Sparkles className="relative z-10 h-3.5 w-3.5" />
                   <span className="relative z-10">
-                    {uploadedName ? 'Receber minha prévia' : 'Gerar prévia grátis'}
+                    {activeGenerated
+                      ? 'Encomendar esta obra'
+                      : uploadedName
+                      ? 'Receber minha prévia'
+                      : 'Gerar prévia grátis'}
                   </span>
                   <ArrowRight className="relative z-10 h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                 </button>
@@ -1353,7 +1993,7 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Truck className="h-3.5 w-3.5 text-[#8c6a32]" />
-                    Entrega 2 a 8 dias úteis · Todo o Brasil
+                    Pronto para envio em até 24h úteis · Todo o Brasil
                   </span>
                 </div>
               </div>
@@ -1361,6 +2001,355 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
           </div>
         </div>
       </div>
+
+      {/* MODAL INFORMATIVO — COMO FUNCIONA CADA MOLDURA + DISPOSIÇÃO E VALORES POR TAMANHO */}
+      {infoModal === 'frame' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="frame-guide-title"
+          className="fixed inset-0 z-[10050] flex items-end justify-center bg-[#12120e]/82 p-0 backdrop-blur-md sm:items-center sm:p-4"
+          onClick={() => setInfoModal(null)}
+        >
+          <div
+            data-lenis-prevent="true"
+            className="animate-sheet-in relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-[24px] border-t border-[#161511]/12 bg-[#f4f2eb] px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 text-[#161511] shadow-2xl sm:max-h-[90dvh] sm:rounded-[18px] sm:border sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#161511]/20 sm:hidden"
+            />
+            <button
+              type="button"
+              onClick={() => setInfoModal(null)}
+              className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-[#4a473e] hover:bg-[#e7e5dc] sm:right-4 sm:top-4"
+              aria-label="Fechar guia de molduras"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <p className="eyebrow text-[#8c6a32]">Guia de Molduras</p>
+            <h3 id="frame-guide-title" className="headline-3 mt-1 text-[#161511]">
+              Escolha a <span className="editorial-italic">moldura</span> ideal
+            </h3>
+            <p className="mt-1.5 text-xs text-[#4a473e]">
+              A mesma obra muda de temperatura conforme a moldura. Todas saem montadas com gancho e
+              no mesmo prazo.
+            </p>
+
+            {/* Explicação dos 2 perfis estruturais */}
+            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="rounded-[12px] border border-[#161511]/10 bg-[#e7e5dc]/55 p-3.5">
+                <p className="text-xs font-semibold text-[#161511]">
+                  Moldura Caixa (Branca, Marfim e Preta Lisa)
+                </p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-[#4a473e]">
+                  Perfil em caixa de madeira maciça, com profundidade e um degrau arquitetônico
+                  entre a parede e a obra. Dá presença sem ornamento.
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {['Frontal: 2 cm', 'Profundidade: 3 cm', 'Madeira'].map((tag) => (
+                    <span
+                      key={tag}
+                      className="mono rounded-full border border-[#161511]/12 bg-[#f4f2eb] px-2 py-0.5 text-[9.5px] text-[#4a473e]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-[12px] border border-[#8c6a32]/25 bg-[#e7e5dc]/55 p-3.5">
+                <p className="text-xs font-semibold text-[#161511]">Dourada Arabesco</p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-[#4a473e]">
+                  Perfil próprio ornamentado: arabescos dourados em alto-relevo e um filete de
+                  pérolas junto à obra. A moldura clássica de museu.
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {['Perfil ornamentado', 'Arabesco em relevo', 'Filete de pérolas'].map((tag) => (
+                    <span
+                      key={tag}
+                      className="mono rounded-full border border-[#8c6a32]/25 bg-[#f4f2eb] px-2 py-0.5 text-[9.5px] text-[#8c6a32]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Lista visual das 4 molduras com zoom e seleção direta */}
+            <p className="mono mt-5 text-[10px] uppercase tracking-[0.18em] text-[#6e6659]">
+              Disponível em todos os 6 tamanhos (A6 a A1)
+            </p>
+            <div className="mt-2.5 divide-y divide-[#161511]/10 rounded-[14px] border border-[#161511]/10 bg-[#f9f8f4]">
+              {FRAME_STYLES.map((frame) => {
+                const active = frame.id === selectedFrame.id;
+                const priceAtCurrent = getEffectivePrice(
+                  selectedSize.code,
+                  frame.id,
+                  selectedFinish.id
+                );
+                return (
+                  <div key={frame.id} className="flex items-center gap-3.5 p-3">
+                    <button
+                      type="button"
+                      onClick={() => setZoomedSwatch({ src: frame.photo, title: frame.name })}
+                      aria-label={`Ampliar foto: ${frame.name}`}
+                      className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-[10px] border border-[#161511]/12"
+                    >
+                      <img
+                        src={frame.photo}
+                        alt={frame.name}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#12110e]/75 text-[#efeae0]">
+                        <ZoomIn className="h-3 w-3" />
+                      </span>
+                    </button>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <strong className="text-xs font-semibold text-[#161511]">
+                          {frame.name}
+                        </strong>
+                        <span className="mono text-[10px] text-[#8c6a32] tabular-nums">
+                          {formatBRL(priceAtCurrent)} no {selectedSize.code}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-snug text-[#4a473e]">
+                        {frame.description}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSelectFrame(frame.id);
+                        setInfoModal(null);
+                      }}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] transition-colors ${
+                        active
+                          ? 'bg-[#1a1714] text-[#efeae0]'
+                          : 'border border-[#1a1714]/20 text-[#1a1714] hover:bg-[#1a1714] hover:text-[#efeae0]'
+                      }`}
+                    >
+                      {active ? 'Escolhida' : 'Escolher'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Tabela completa de disposição & valores de cada moldura por tamanho */}
+            <div className="mt-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="mono text-[10px] uppercase tracking-[0.18em] text-[#6e6659]">
+                  Disposição e valores por tamanho ({selectedFinish.shortLabel})
+                </p>
+                <span className="text-[10.5px] text-[#6e6659]">
+                  Toque em um tamanho para selecionar
+                </span>
+              </div>
+
+              <div className="mt-2 overflow-x-auto rounded-[12px] border border-[#161511]/12 bg-[#f9f8f4]">
+                <table className="w-full min-w-[460px] text-left text-[11px] tabular-nums">
+                  <thead>
+                    <tr className="border-b border-[#161511]/10 bg-[#e7e5dc]/55 text-[9.5px] uppercase tracking-[0.12em] text-[#4a473e]">
+                      <th className="px-3 py-2 font-medium">Formato</th>
+                      <th className="px-3 py-2 font-medium">Medida montada</th>
+                      <th className="px-3 py-2 font-medium">Linha Lisa (B/M/P)</th>
+                      <th className="px-3 py-2 font-medium">Dourada Arabesco</th>
+                      <th className="px-3 py-2 font-medium">Vidro</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#161511]/8">
+                    {FRAME_SIZES.map((sz) => {
+                      const isRowActive = sz.code === selectedSize.code;
+                      const lisaRowPrice = getEffectivePrice(sz.code, 'white', selectedFinish.id);
+                      const goldRowPrice = getEffectivePrice(sz.code, 'gold', selectedFinish.id);
+                      const hasGlass = VARIANT_PRICE_MATRIX[sz.code].lisa.glass !== null;
+                      return (
+                        <tr
+                          key={sz.code}
+                          onClick={() => handleSelectSize(sz)}
+                          className={`cursor-pointer transition-colors ${
+                            isRowActive
+                              ? 'bg-[#1a1714] text-[#efeae0]'
+                              : 'hover:bg-[#e7e5dc]/45 text-[#161511]'
+                          }`}
+                        >
+                          <td className="px-3 py-2 font-semibold">{sz.code}</td>
+                          <td className="px-3 py-2">{sz.dimensions}</td>
+                          <td className="px-3 py-2">{formatBRL(lisaRowPrice)}</td>
+                          <td
+                            className={`px-3 py-2 font-medium ${
+                              isRowActive ? 'text-[#c8ae78]' : 'text-[#8c6a32]'
+                            }`}
+                          >
+                            {formatBRL(goldRowPrice)}
+                          </td>
+                          <td className="px-3 py-2 text-[10px]">
+                            {hasGlass ? (
+                              <span>Disponível</span>
+                            ) : (
+                              <span className={isRowActive ? 'text-[#efeae0]/65' : 'text-[#6e6659]'}>
+                                Sem vidro
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-[10.5px] text-[#6e6659]">
+                Todas as 4 molduras estão disponíveis do A6 ao A1. No tamanho A2, Linha Lisa e
+                Dourada têm o mesmo valor; no A1, o vidro não é oferecido.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL INFORMATIVO — GUIA DE ACABAMENTOS */}
+      {infoModal === 'finish' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="finish-guide-title"
+          className="fixed inset-0 z-[10050] flex items-end justify-center bg-[#12120e]/82 p-0 backdrop-blur-md sm:items-center sm:p-4"
+          onClick={() => setInfoModal(null)}
+        >
+          <div
+            data-lenis-prevent="true"
+            className="animate-sheet-in relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[24px] border-t border-[#161511]/12 bg-[#f4f2eb] px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 text-[#161511] shadow-2xl sm:max-h-[90dvh] sm:rounded-[18px] sm:border sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#161511]/20 sm:hidden"
+            />
+            <button
+              type="button"
+              onClick={() => setInfoModal(null)}
+              className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-[#4a473e] hover:bg-[#e7e5dc] sm:right-4 sm:top-4"
+              aria-label="Fechar guia de acabamentos"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <p className="eyebrow text-[#8c6a32]">Guia de Acabamentos</p>
+            <h3 id="finish-guide-title" className="headline-3 mt-1 text-[#161511]">
+              Escolha o <span className="editorial-italic">acabamento</span>
+            </h3>
+            <p className="mt-1.5 text-xs text-[#4a473e]">
+              Os três partem da mesma impressão fine art em alta definição. O que muda é a
+              superfície e a proteção.
+            </p>
+
+            <div className="mt-4 divide-y divide-[#161511]/10 rounded-[14px] border border-[#161511]/10 bg-[#f9f8f4]">
+              {FINISH_OPTIONS.map((fin) => {
+                const available = isFinishAvailableForSize(selectedSize.code, fin.id);
+                const active = available && fin.id === selectedFinish.id;
+                const price = getVariantPrice(selectedSize.code, selectedFrame.id, fin.id);
+                return (
+                  <div key={fin.id} className="flex items-center gap-3.5 p-3.5">
+                    <button
+                      type="button"
+                      onClick={() => setZoomedSwatch({ src: fin.photo, title: fin.name })}
+                      aria-label={`Ampliar foto: ${fin.name}`}
+                      className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-[10px] border border-[#161511]/12"
+                    >
+                      <img
+                        src={fin.photo}
+                        alt={fin.name}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#12110e]/75 text-[#efeae0]">
+                        <ZoomIn className="h-3 w-3" />
+                      </span>
+                    </button>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <strong className="text-xs font-semibold text-[#161511]">{fin.name}</strong>
+                        <span className="mono text-[10px] text-[#8c6a32] tabular-nums">
+                          {price !== null
+                            ? `${formatBRL(price)} no ${selectedSize.code}`
+                            : 'Indisponível no A1'}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-snug text-[#4a473e]">
+                        {fin.description}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={!available}
+                      onClick={() => {
+                        handleSelectFinish(fin);
+                        setInfoModal(null);
+                      }}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] transition-colors ${
+                        !available
+                          ? 'cursor-not-allowed border border-[#161511]/10 text-[#6e6659]/60'
+                          : active
+                          ? 'bg-[#1a1714] text-[#efeae0]'
+                          : 'border border-[#1a1714]/20 text-[#1a1714] hover:bg-[#1a1714] hover:text-[#efeae0]'
+                      }`}
+                    >
+                      {!available ? 'Indisp.' : active ? 'Escolhido' : 'Escolher'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="mt-3 text-[11px] text-[#6e6659]">
+              No tamanho A1 (64 × 94 cm), o acabamento &ldquo;Papel com vidro&rdquo; não é oferecido.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* LIGHTBOX DE ZOOM DE FOTO DE MOLDURA / ACABAMENTO */}
+      {zoomedSwatch && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Foto ampliada: ${zoomedSwatch.title}`}
+          className="fixed inset-0 z-[10070] flex items-center justify-center bg-[#0f0e0b]/90 p-4 backdrop-blur-md"
+          onClick={() => setZoomedSwatch(null)}
+        >
+          <div
+            className="relative max-w-lg overflow-hidden rounded-[18px] border border-[#efeae0]/15 bg-[#161511] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setZoomedSwatch(null)}
+              aria-label="Fechar ampliação"
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#12110e]/80 text-[#efeae0] hover:bg-[#12110e]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <img
+              src={zoomedSwatch.src}
+              alt={zoomedSwatch.title}
+              className="max-h-[75dvh] w-full object-contain"
+            />
+            <div className="px-4 py-3 text-center">
+              <p className="mono text-[11px] uppercase tracking-[0.16em] text-[#efeae0]">
+                {zoomedSwatch.title}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* DOSSIÊ DA ENCOMENDA (CHECKOUT ELEVADO) */}
       {checkoutOpen && (
@@ -1376,7 +2365,10 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
             className="animate-sheet-in relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[24px] border-t border-[#161511]/12 bg-[#f4f2eb] px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 text-[#161511] shadow-2xl sm:max-h-[90dvh] sm:rounded-[18px] sm:border sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#161511]/20 sm:hidden" />
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#161511]/20 sm:hidden"
+            />
 
             <button
               type="button"
@@ -1394,7 +2386,12 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
 
             <div className="mt-5 flex gap-3.5 rounded-[12px] border border-[#161511]/10 bg-[#e7e5dc]/55 p-3.5 sm:gap-4 sm:p-4">
               <div className="w-[76px] shrink-0 sm:w-24">
-                <MuseumFrame frameId={selectedFrame.id} shadowVariant="light" interactiveLighting>
+                <MuseumFrame
+                  frameId={selectedFrame.id}
+                  sizeCode={selectedSize.code}
+                  shadowVariant="light"
+                  interactiveLighting
+                >
                   <img
                     src={artworkSrc}
                     alt="Resumo da obra"
@@ -1408,14 +2405,14 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                   <span className="font-medium text-[#161511]">Mestre:</span> {activeMaster.name}
                 </p>
                 <p>
-                  <span className="font-medium text-[#161511]">Formato:</span>{' '}
-                  {selectedSize.dimensions} ({selectedSize.label})
+                  <span className="font-medium text-[#161511]">Formato:</span> {selectedSize.code} (
+                  {selectedSize.dimensions})
                 </p>
                 <p>
                   <span className="font-medium text-[#161511]">Moldura:</span> {selectedFrame.name}
                 </p>
                 <p>
-                  <span className="font-medium text-[#161511]">Superfície:</span>{' '}
+                  <span className="font-medium text-[#161511]">Acabamento:</span>{' '}
                   {selectedFinish.name}
                 </p>
                 <p className="truncate">
@@ -1437,10 +2434,10 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                 }`}
               >
                 <span className="mono block text-[9.5px] uppercase tracking-[0.14em] opacity-80">
-                  Pix · 3% off
+                  Pix · 5% off
                 </span>
                 <span className="mt-1 block whitespace-nowrap font-display text-[16px] tabular-nums sm:text-lg">
-                  {fmtBRL(pixPrice)}
+                  {formatBRL(pixPrice)}
                 </span>
               </button>
               <button
@@ -1453,10 +2450,10 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                 }`}
               >
                 <span className="mono block text-[9.5px] uppercase tracking-[0.14em] opacity-80">
-                  Cartão até 12×
+                  Cartão até {CARD_INSTALLMENTS}×
                 </span>
                 <span className="mt-1 block whitespace-nowrap font-display text-[16px] tabular-nums sm:text-lg">
-                  12× {fmtBRL(installmentPrice)}
+                  {CARD_INSTALLMENTS}× {formatBRL(installmentPrice)}
                 </span>
               </button>
             </div>
@@ -1464,8 +2461,8 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
             <div className="mt-4 grid grid-cols-2 gap-2 border-y border-[#161511]/10 py-3 text-[11px] text-[#4a473e]">
               <span>✓ Prévia grátis em 60s</span>
               <span>✓ Arquivo Digital 4K</span>
+              <span>✓ Pronto para pendurar</span>
               <span>✓ Certificado numerado</span>
-              <span>✓ Frete grátis Brasil</span>
             </div>
 
             <div className="mt-5 space-y-2.5">

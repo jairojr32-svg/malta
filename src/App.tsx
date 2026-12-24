@@ -212,6 +212,35 @@ export function App() {
     setHeaderReady(true);
   }, []);
 
+  const handleBuyNowFromHero = useCallback(() => {
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    if (mainStageRef.current) {
+      mainStageRef.current.style.opacity = '1';
+    }
+    setHeaderReady(true);
+    const el = document.getElementById('atelier');
+    if (el) {
+      const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 12);
+      window.scrollTo({ top: targetY, behavior: 'auto' });
+      lenisRef.current?.start();
+      lenisRef.current?.scrollTo(targetY, { immediate: true, force: true });
+    }
+  }, []);
+
+  const handleBuyNowComplete = useCallback(() => {
+    setIntroActive(false);
+    requestAnimationFrame(() => {
+      const el = document.getElementById('atelier');
+      if (el) {
+        const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 12);
+        window.scrollTo({ top: targetY, behavior: 'auto' });
+        lenisRef.current?.start();
+        lenisRef.current?.scrollTo(targetY, { immediate: true, force: true });
+      }
+    });
+  }, []);
+
   const handleReplayIntro = useCallback(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     lenisRef.current?.scrollTo(0, { immediate: true, force: true });
@@ -242,6 +271,8 @@ export function App() {
         onLeadMasterChange={setPortalLeadIdx}
         onProgress={handlePortalProgress}
         onComplete={handlePortalComplete}
+        onBuyNow={handleBuyNowFromHero}
+        onBuyNowComplete={handleBuyNowComplete}
       />
 
       {/* HEADER LIQUID GLASS ADAPTATIVO + FIO DE PROGRESSO */}

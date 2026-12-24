@@ -1,0 +1,95 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+    
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400..500&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; text-shadow: none !important; }
+html, body {
+  width: 1440px; height: 1800px; overflow: hidden;
+  -webkit-font-smoothing: antialiased; font-feature-settings: "liga" 1, "kern" 1;
+}
+.serif { font-family: 'Newsreader', Georgia, serif; font-optical-sizing: auto; font-variation-settings: "opsz" 72; }
+.serif-it { font-family: 'Newsreader', Georgia, serif; font-style: italic; font-optical-sizing: auto; font-variation-settings: "opsz" 72; }
+.sans { font-family: 'Instrument Sans', -apple-system, sans-serif; font-variant-numeric: tabular-nums lining-nums; }
+.brand-lockup { display: inline-flex; align-items: center; gap: 14px; }
+.brand-wordmark { font-family: 'Newsreader', Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -0.02em; line-height: 1; }
+.brand-wordmark em { font-style: italic; margin-left: 5px; }
+.dotted { flex: 1; border-bottom: 1.5px dotted currentColor; opacity: 0.34; margin: 0 18px; transform: translateY(-4px); }
+.cta { display: inline-flex; align-items: center; gap: 14px; font-family: 'Instrument Sans', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: 0.19em; text-transform: uppercase; line-height: 1; }
+.arrow { display: inline-block; width: 38px; height: 1.2px; background: currentColor; position: relative; }
+.arrow::after { content: ''; position: absolute; right: 0; top: -4.5px; width: 9px; height: 9px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); }
+
+    body { background: #141310; color: #efeae0; display: flex; flex-direction: column; }
+    .top-band {
+      height: 186px; padding: 54px 84px 28px 84px;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      border-bottom: 1px solid rgba(200, 174, 120, 0.42);
+    }
+    .split-labels {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 17px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase;
+    }
+    .split-wrap {
+      position: relative; width: 1440px; height: 1124px; overflow: hidden;
+    }
+    .layer-left, .layer-right {
+      position: absolute; inset: 0; width: 1440px; height: 1124px; overflow: hidden;
+    }
+    .layer-left { clip-path: inset(0 50% 0 0); }
+    .layer-right { clip-path: inset(0 0 0 50%); }
+    .layer-left img, .layer-right img {
+      width: 1440px; height: 1124px; object-fit: cover; object-position: center 24%; display: block;
+    }
+    .gold-divider {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
+      background: #c8ae78; transform: translateX(-1px);
+    }
+    .bot-band {
+      flex: 1; padding: 42px 84px 58px 84px;
+      border-top: 1px solid rgba(200, 174, 120, 0.42);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .head { font-size: 90px; font-weight: 400; line-height: 0.94; letter-spacing: -0.036em; color: #efeae0; }
+    .foot {
+      padding-top: 24px; border-top: 1px solid rgba(239, 234, 224, 0.14);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .proof { font-size: 16px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #b8afa0; }
+    </style></head><body>
+      <div class="top-band">
+        <div class="split-labels sans">
+          <span style="color:#b8afa0;">← &nbsp; A FOTO NO CELULAR</span>
+          <span style="color:#c8ae78;">60 SEGUNDOS DEPOIS &nbsp; →</span>
+        </div>
+      </div>
+
+      <div class="split-wrap">
+        <div class="layer-left"><img src="file:///Users/stalotech/Desktop/malta/criativos/raw_v2/v2_anchor_wedding_photo.png" alt="" /></div>
+        <div class="layer-right"><img src="file:///Users/stalotech/Desktop/malta/criativos/raw_v2/v2_wedding_klimt_rembrandt_oil.png" alt="" /></div>
+        <div class="gold-divider"></div>
+      </div>
+
+      <div class="bot-band">
+        <h1 class="head serif">
+          Transforme sua foto favorita<br/>
+          <span class="serif-it">em um quadro de museu.</span>
+        </h1>
+        <div class="foot">
+          <div style="display:flex; align-items:center; gap:26px;">
+            <div class="brand-lockup">
+        <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+          <defs><linearGradient id="gd" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#F5E1A8"/><stop offset="50%" stop-color="#CFA759"/><stop offset="100%" stop-color="#8E6A2A"/>
+          </linearGradient></defs>
+          <path d="M17 7.5H47L56.5 17V47L47 56.5H17L7.5 47V17L17 7.5Z" stroke="url(#gd)" stroke-width="2.0"/>
+          <path d="M19.5 12H44.5L52 19.5V44.5L44.5 52H19.5L12 44.5V19.5L19.5 12Z" stroke="#EFEAE0" stroke-opacity="0.22" stroke-width="1.1"/>
+          <path d="M32 14.8L33.8 17.2L32 19.6L30.2 17.2L32 14.8Z" fill="url(#gd)"/>
+          <circle cx="32" cy="48.5" r="1.5" fill="url(#gd)"/>
+          <path d="M18 43V23L32 37L46 23V43" stroke="#EFEAE0" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path d="M24.2 43L32 24.4L39.8 43" stroke="url(#gd)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M27.2 36.8H36.8" stroke="url(#gd)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg><span class="brand-wordmark">Atelier<em>by Malta</em></span></div>
+            <span class="proof sans">SEM CADASTRO · SÓ PAGUE SE AMAR</span>
+          </div>
+          <div class="cta" style="color:#c8ae78;"><span>VER MINHA PRÉVIA</span><span class="arrow"></span></div>
+        </div>
+      </div>
+    </body></html>

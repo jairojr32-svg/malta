@@ -27,7 +27,7 @@ export const MasterDetailModal: React.FC<MasterDetailModalProps> = ({
 
   if (!master) return null;
 
-  const activeFrame = FRAME_STYLES[0];
+  const activeFrame = FRAME_STYLES.find((f) => f.id === 'gold') || FRAME_STYLES[0];
 
   const handleStageMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || !frameTiltRef.current) return;
@@ -121,12 +121,13 @@ export const MasterDetailModal: React.FC<MasterDetailModalProps> = ({
                 segundos com a sua própria foto.
               </p>
               <p>
-                <span className="font-medium text-[#161511]">Moldura exclusiva:</span> Arabesco
-                Dourada de galeria (4 cm), já montada e pronta para a parede.
+                <span className="font-medium text-[#161511]">Molduras disponíveis:</span> Branca
+                Lisa, Marfim Lisa, Preta Lisa (Caixa 2×3 cm) ou Dourada Arabesco, já montadas e
+                prontas para pendurar.
               </p>
               <p>
-                <span className="font-medium text-[#161511]">Formatos e envio:</span> 16×21 cm até
-                64×94 cm · A partir de R$ 147 com frete grátis Brasil.
+                <span className="font-medium text-[#161511]">Formatos e valores:</span> A6 (13×18 cm)
+                até A1 (64×94 cm) · A partir de R$ 96,90 com 5% off no Pix.
               </p>
             </div>
           </div>

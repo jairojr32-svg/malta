@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+    
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400..500&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; text-shadow: none !important; }
+html, body {
+  width: 1080px; height: 1920px; overflow: hidden;
+  -webkit-font-smoothing: antialiased; font-feature-settings: "liga" 1, "kern" 1;
+}
+.serif { font-family: 'Newsreader', Georgia, serif; font-optical-sizing: auto; font-variation-settings: "opsz" 72; }
+.serif-it { font-family: 'Newsreader', Georgia, serif; font-style: italic; font-optical-sizing: auto; font-variation-settings: "opsz" 72; }
+.sans { font-family: 'Instrument Sans', -apple-system, sans-serif; font-variant-numeric: tabular-nums lining-nums; }
+.arrow { display: inline-block; width: 32px; height: 1.2px; background: currentColor; position: relative; vertical-align: middle; margin-left: 12px; }
+.arrow::after { content: ''; position: absolute; right: 0; top: -4px; width: 8px; height: 8px; border-top: 1.4px solid currentColor; border-right: 1.4px solid currentColor; transform: rotate(45deg); }
+
+    body { background: #141310; color: #efeae0; position: relative; }
+    .arch { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .card {
+      position: absolute; top: 360px; left: 84px; right: 174px; height: 800px;
+      display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 16px; margin-bottom: 42px; }
+    .wm { font-size: 36px; letter-spacing: -0.02em; color: #efeae0; }
+    .wm em { font-style: italic; margin-left: 5px; }
+    .ey { font-size: 14px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: #c8ae78; margin-bottom: 20px; }
+    .hd { font-size: 76px; font-weight: 400; line-height: 0.95; letter-spacing: -0.036em; color: #efeae0; }
+    .sb { margin-top: 22px; font-size: 20px; line-height: 1.48; color: #b8afa0; max-width: 740px; }
+    .rl { width: 120px; height: 1px; background: rgba(200,174,120,0.40); margin: 38px 0 32px 0; }
+    .ct { font-size: 17px; font-weight: 600; letter-spacing: 0.21em; text-transform: uppercase; color: #c8ae78; }
+    </style></head><body>
+      <svg class="arch" viewBox="0 0 1080 1920" fill="none">
+        <line x1="84" y1="310" x2="906" y2="310" stroke="rgba(200,174,120,0.22)" stroke-width="1.2"/>
+        <line x1="84" y1="1205" x2="906" y2="1205" stroke="rgba(200,174,120,0.22)" stroke-width="1.2"/>
+      </svg>
+      <div class="card">
+        <div class="brand">
+        <svg width="50" height="50" viewBox="0 0 64 64" fill="none">
+          <defs><linearGradient id="gd" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#F5E1A8"/><stop offset="50%" stop-color="#CFA759"/><stop offset="100%" stop-color="#8E6A2A"/>
+          </linearGradient></defs>
+          <path d="M17 7.5H47L56.5 17V47L47 56.5H17L7.5 47V17L17 7.5Z" stroke="url(#gd)" stroke-width="2.0"/>
+          <path d="M19.5 12H44.5L52 19.5V44.5L44.5 52H19.5L12 44.5V19.5L19.5 12Z" stroke="#EFEAE0" stroke-opacity="0.22" stroke-width="1.1"/>
+          <path d="M32 14.8L33.8 17.2L32 19.6L30.2 17.2L32 14.8Z" fill="url(#gd)"/>
+          <circle cx="32" cy="48.5" r="1.5" fill="url(#gd)"/>
+          <path d="M18 43V23L32 37L46 23V43" stroke="#EFEAE0" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path d="M24.2 43L32 24.4L39.8 43" stroke="url(#gd)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M27.2 36.8H36.8" stroke="url(#gd)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg><span class="wm serif">Atelier<em>by Malta</em></span></div>
+        <div class="ey sans">PRÉVIA GRÁTIS EM 60 SEGUNDOS</div>
+        <div class="hd serif">Guarde um dia especial<br/><span class="serif-it">para sempre.</span></div>
+        <div class="sb sans">Envie sua foto favorita e veja a obra nascer grátis. Só pague se se emocionar.</div>
+        <div class="rl"></div>
+        <div class="ct sans">TESTAR MINHA FOTO GRÁTIS<span class="arrow"></span></div>
+      </div>
+    </body></html>

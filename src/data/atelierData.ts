@@ -13,8 +13,13 @@ export interface MasterArtist {
   canvasFilter: string;
 }
 
+export type FrameSizeCode = 'A6' | 'A5' | 'A4' | 'A3' | 'A2' | 'A1';
+export type FrameStyleId = 'white' | 'ivory' | 'black' | 'gold';
+export type FinishOptionId = 'paper' | 'glass' | 'canvas';
+
 export interface FrameSize {
-  id: string;
+  id: FrameSizeCode;
+  code: FrameSizeCode;
   label: string;
   dimensions: string;
   widthCm: number;
@@ -25,20 +30,27 @@ export interface FrameSize {
 }
 
 export interface FrameStyle {
-  id: 'gold' | 'white' | 'black' | 'ivory';
+  id: FrameStyleId;
   name: string;
   shortLabel: string;
-  subtitle: string;
+  hint: string;
+  profileName: string;
+  specs: string;
+  description: string;
+  photo: string;
   swatch: string;
   cssClass: string;
 }
 
 export interface FinishOption {
-  id: 'paper' | 'glass' | 'canvas';
+  id: FinishOptionId;
   name: string;
   shortLabel: string;
-  subtitle: string;
-  extraPrice: number;
+  hint: string;
+  spec: string;
+  description: string;
+  photo: string;
+  unavailableSizes?: FrameSizeCode[];
 }
 
 export interface DemoPhoto {
@@ -223,59 +235,117 @@ export const DEMO_PHOTOS: DemoPhoto[] = [
 
 export const FRAME_SIZES: FrameSize[] = [
   {
-    id: '16x21',
-    label: 'Pequeno',
-    dimensions: '16 × 21 cm',
-    widthCm: 16,
-    heightCm: 21,
-    price: 147,
-    usage: 'Mesa, estante, nicho ou cantinho afetivo.',
+    id: 'A6',
+    code: 'A6',
+    label: 'A6 · Mini',
+    dimensions: '13 × 18 cm',
+    widthCm: 13,
+    heightCm: 18,
+    price: 96.9,
+    usage: 'Estante, nicho ou composição com vários quadros',
   },
   {
-    id: '27x36',
-    label: 'Médio',
-    dimensions: '27 × 36 cm',
-    widthCm: 27,
-    heightCm: 36,
-    price: 247,
+    id: 'A5',
+    code: 'A5',
+    label: 'A5 · Pequeno',
+    dimensions: '19 × 25 cm',
+    widthCm: 19,
+    heightCm: 25,
+    price: 121.9,
+    usage: 'Lavabo, nicho ou composição com outros quadros',
+  },
+  {
+    id: 'A4',
+    code: 'A4',
+    label: 'A4 · Clássico',
+    dimensions: '25 × 34 cm',
+    widthCm: 25,
+    heightCm: 34,
+    price: 142.9,
+    usage: 'Corredor, lavabo ou composição com outros quadros',
+  },
+  {
+    id: 'A3',
+    code: 'A3',
+    label: 'A3 · Médio',
+    dimensions: '34 × 46 cm',
+    widthCm: 34,
+    heightCm: 46,
+    price: 200.9,
     recommended: true,
-    usage: 'O mais escolhido: presença equilibrada no quarto, hall ou escritório.',
+    usage: 'Parede de quarto, escritório ou corredor',
   },
   {
-    id: '36x48',
-    label: 'Grande',
-    dimensions: '36 × 48 cm',
-    widthCm: 36,
-    heightCm: 48,
-    price: 347,
-    usage: 'Destaque central na sala de estar ou acima da cabeceira.',
-  },
-  {
-    id: '46x64',
-    label: 'Extra grande',
+    id: 'A2',
+    code: 'A2',
+    label: 'A2 · Grande',
     dimensions: '46 × 64 cm',
     widthCm: 46,
     heightCm: 64,
     price: 518.9,
-    usage: 'Proporção de galeria para paredes amplas acima do sofá.',
+    usage: 'Acima de aparador, cômoda ou cabeceira',
   },
   {
-    id: '64x94',
-    label: 'Gigante',
+    id: 'A1',
+    code: 'A1',
+    label: 'A1 · Monumental',
     dimensions: '64 × 94 cm',
     widthCm: 64,
     heightCm: 94,
     price: 1082.9,
-    usage: 'Obra monumental de museu que transforma o ambiente inteiro.',
+    usage: 'Peça principal: acima do sofá, da cama ou do aparador',
   },
 ];
 
 export const FRAME_STYLES: FrameStyle[] = [
   {
+    id: 'white',
+    name: 'Branca Lisa',
+    shortLabel: 'Branca Lisa',
+    hint: 'Neutra',
+    profileName: 'Moldura Caixa',
+    specs: 'Madeira · 2 cm de frente · 3 cm de profundidade',
+    description:
+      'Desaparece na parede clara e deixa a obra falar sozinha. A escolha mais neutra.',
+    photo: '/assets/swatches/mold-branca.jpg',
+    swatch: '#f5f3ee',
+    cssClass: 'frame-white',
+  },
+  {
+    id: 'ivory',
+    name: 'Marfim Lisa',
+    shortLabel: 'Marfim Lisa',
+    hint: 'Madeira clara',
+    profileName: 'Moldura Caixa',
+    specs: 'Madeira · 2 cm de frente · 3 cm de profundidade',
+    description:
+      'Madeira clara com veio aparente. Aquece a peça e conversa com móveis de madeira e tons terrosos.',
+    photo: '/assets/swatches/mold-marfim.jpg',
+    swatch: '#d4b591',
+    cssClass: 'frame-ivory',
+  },
+  {
+    id: 'black',
+    name: 'Preta Lisa',
+    shortLabel: 'Preta Lisa',
+    hint: 'Contraste',
+    profileName: 'Moldura Caixa',
+    specs: 'Madeira · 2 cm de frente · 3 cm de profundidade',
+    description: 'Contrasta e dá recorte. Fecha a composição em parede clara.',
+    photo: '/assets/swatches/mold-preta.jpg',
+    swatch: '#1c1b19',
+    cssClass: 'frame-black',
+  },
+  {
     id: 'gold',
-    name: 'Arabesco Dourada',
-    shortLabel: 'Arabesco Dourada',
-    subtitle: 'Entalhe barroco clássico · 4 cm · Inclusa',
+    name: 'Dourada Arabesco',
+    shortLabel: 'Dourada',
+    hint: 'Ornamentada',
+    profileName: 'Perfil Ornamentado',
+    specs: 'Arabescos em relevo · filete de pérolas',
+    description:
+      'Moldura ornamentada: arabescos dourados em relevo e um filete de pérolas junto à obra. É a moldura que a pintura antiga pede.',
+    photo: '/assets/swatches/mold-dourada.jpg',
     swatch: 'linear-gradient(135deg, #edd184 0%, #9b7325 55%, #d3ae5c 100%)',
     cssClass: 'frame-gold',
   },
@@ -284,26 +354,102 @@ export const FRAME_STYLES: FrameStyle[] = [
 export const FINISH_OPTIONS: FinishOption[] = [
   {
     id: 'paper',
-    name: 'Papel Fine Art',
-    shortLabel: 'Fine Art',
-    subtitle: 'Fosco aveludado · sem reflexo',
-    extraPrice: 0,
+    name: 'Papel sem vidro',
+    shortLabel: 'Papel sem vidro',
+    hint: 'Sem reflexo, cor fechada',
+    spec: 'Sem reflexo',
+    description:
+      'A superfície mais próxima de uma gravura: definição alta e cor fechada, sem nenhum reflexo entre você e a obra.',
+    photo: '/assets/swatches/acab-papel.jpg',
   },
   {
     id: 'glass',
-    name: 'Papel com Vidro',
-    shortLabel: 'Com Vidro',
-    subtitle: 'Clássico protegido por vidro',
-    extraPrice: 30,
+    name: 'Papel com vidro',
+    shortLabel: 'Papel com vidro',
+    hint: 'Protegido por vidro, clássico de galeria',
+    spec: 'Protegido por vidro',
+    description:
+      'O acabamento clássico de galeria. O vidro protege a impressão da poeira e do toque do dia a dia.',
+    photo: '/assets/swatches/acab-papel-vidro.jpg',
+    unavailableSizes: ['A1'],
   },
   {
     id: 'canvas',
-    name: 'Canvas de Galeria',
-    shortLabel: 'Canvas',
-    subtitle: 'Textura real de tela a óleo',
-    extraPrice: 45,
+    name: 'Canvas sem vidro',
+    shortLabel: 'Canvas sem vidro',
+    hint: 'Textura de tela, lembra pintura',
+    spec: 'Textura de tela · sem reflexo',
+    description:
+      'Impressão sobre tela, com textura. É o acabamento que mais lembra uma pintura — e não reflete luz nenhuma.',
+    photo: '/assets/swatches/acab-canvas.jpg',
   },
 ];
+
+/**
+ * Tabela oficial de preços por combinação (Tamanho × Linha de Moldura × Acabamento)
+ * fiel ao catálogo Atelier Malta. `null` indica combinação indisponível (A1 sem vidro).
+ */
+export const VARIANT_PRICE_MATRIX: Record<
+  FrameSizeCode,
+  Record<'lisa' | 'gold', Record<FinishOptionId, number | null>>
+> = {
+  A6: {
+    lisa: { paper: 96.9, glass: 100.9, canvas: 121.9 },
+    gold: { paper: 110.9, glass: 123.9, canvas: 131.9 },
+  },
+  A5: {
+    lisa: { paper: 121.9, glass: 131.9, canvas: 162.9 },
+    gold: { paper: 142.9, glass: 162.9, canvas: 215.9 },
+  },
+  A4: {
+    lisa: { paper: 142.9, glass: 160.9, canvas: 246.9 },
+    gold: { paper: 173.9, glass: 196.9, canvas: 256.9 },
+  },
+  A3: {
+    lisa: { paper: 200.9, glass: 223.9, canvas: 351.9 },
+    gold: { paper: 246.9, glass: 256.9, canvas: 371.9 },
+  },
+  A2: {
+    lisa: { paper: 518.9, glass: 549.9, canvas: 518.9 },
+    gold: { paper: 518.9, glass: 549.9, canvas: 518.9 },
+  },
+  A1: {
+    lisa: { paper: 1082.9, glass: null, canvas: 1082.9 },
+    gold: { paper: 1082.9, glass: null, canvas: 1101.9 },
+  },
+};
+
+export const PIX_DISCOUNT_RATE = 0.05;
+export const CARD_INSTALLMENTS = 12;
+
+export function getFrameLine(frameId: FrameStyleId): 'lisa' | 'gold' {
+  return frameId === 'gold' ? 'gold' : 'lisa';
+}
+
+export function isFinishAvailableForSize(
+  sizeCode: FrameSizeCode,
+  finishId: FinishOptionId
+): boolean {
+  return VARIANT_PRICE_MATRIX[sizeCode].lisa[finishId] !== null;
+}
+
+export function getVariantPrice(
+  sizeCode: FrameSizeCode,
+  frameId: FrameStyleId,
+  finishId: FinishOptionId
+): number | null {
+  return VARIANT_PRICE_MATRIX[sizeCode][getFrameLine(frameId)][finishId];
+}
+
+export function getEffectivePrice(
+  sizeCode: FrameSizeCode,
+  frameId: FrameStyleId,
+  finishId: FinishOptionId
+): number {
+  const exact = getVariantPrice(sizeCode, frameId, finishId);
+  if (exact !== null) return exact;
+  return VARIANT_PRICE_MATRIX[sizeCode][getFrameLine(frameId)].paper ?? 0;
+}
 
 export const TESTIMONIALS = [
   {
@@ -311,21 +457,21 @@ export const TESTIMONIALS = [
       'Eu chorei quando abri a caixa, juro. O Léo é daquele tipo que nunca pede nada, e quando ele tirou o quadro do papel pardo ficou uns trinta segundos em silêncio. Hoje tá na sala.',
     author: 'Mariana Aragão',
     meta: 'São Paulo, SP',
-    master: 'Rembrandt · 36 × 48 cm',
+    master: 'Rembrandt · A3 (34 × 46 cm)',
   },
   {
     quote:
       'Mandei uma foto velha da minha vó com meu vô, dos anos 60. Ela perdeu ele faz tempo. Quando ela viu o quadro pronto, sentou e ficou olhando uns dez minutos sem falar nada.',
     author: 'Rafael Souza',
     meta: 'Florianópolis, SC',
-    master: 'Da Vinci · 46 × 64 cm',
+    master: 'Da Vinci · A2 (46 × 64 cm)',
   },
   {
     quote:
       'Foram 25 anos casada e eu queria algo que não fosse jantar caro nem joia. Mandei uma foto de quando a gente namorava, em 99. Voltou a gente jovem, igual quadro de museu.',
     author: 'Cláudia Leite',
     meta: 'Belo Horizonte, MG',
-    master: 'Van Gogh · 27 × 36 cm',
+    master: 'Van Gogh · A4 (25 × 34 cm)',
   },
 ];
 
@@ -340,7 +486,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'O quadro é pintado à mão ou impressão fine art?',
-    a: 'Fazemos questão de transparência: é impressão fine art em alta definição de uma obra criada a partir da sua foto, no estilo do mestre escolhido. O acabamento é de galeria — moldura Arabesco 4 cm, papel museológico, vidro ou canvas — e o arquivo em alta definição vai junto por e-mail.',
+    a: 'Fazemos questão de transparência: é impressão fine art em alta definição de uma obra criada a partir da sua foto, no estilo do mestre escolhido. O acabamento é de galeria — molduras Caixa (Branca, Marfim ou Preta Lisa) ou Dourada Arabesco, papel sem vidro, papel com vidro ou canvas — e o arquivo em alta definição vai junto por e-mail.',
   },
   {
     q: 'Vai ficar parecido com a gente de verdade?',

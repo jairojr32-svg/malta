@@ -1,0 +1,70 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+    
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400..500&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; text-shadow: none !important; }
+html, body {
+  width: 1440px; height: 1800px; overflow: hidden;
+  -webkit-font-smoothing: antialiased; font-feature-settings: "liga" 1, "kern" 1;
+}
+.serif { font-family: 'Newsreader', Georgia, serif; font-optical-sizing: auto; font-variation-settings: "opsz" 72; }
+.serif-it { font-family: 'Newsreader', Georgia, serif; font-style: italic; font-optical-sizing: auto; font-variation-settings: "opsz" 72; }
+.sans { font-family: 'Instrument Sans', -apple-system, sans-serif; font-variant-numeric: tabular-nums lining-nums; }
+.brand-lockup { display: inline-flex; align-items: center; gap: 14px; }
+.brand-wordmark { font-family: 'Newsreader', Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -0.02em; line-height: 1; }
+.brand-wordmark em { font-style: italic; margin-left: 5px; }
+.dotted { flex: 1; border-bottom: 1.5px dotted currentColor; opacity: 0.34; margin: 0 18px; transform: translateY(-4px); }
+.cta { display: inline-flex; align-items: center; gap: 14px; font-family: 'Instrument Sans', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: 0.19em; text-transform: uppercase; line-height: 1; }
+.arrow { display: inline-block; width: 38px; height: 1.2px; background: currentColor; position: relative; }
+.arrow::after { content: ''; position: absolute; right: 0; top: -4.5px; width: 9px; height: 9px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); }
+
+    body {
+      background: #f4f2eb; color: #1a1714;
+      padding: 58px 84px 60px 84px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 20px; border-bottom: 1px solid rgba(140, 106, 50, 0.45);
+    }
+    .kicker { font-size: 16px; font-weight: 600; letter-spacing: 0.21em; text-transform: uppercase; color: #7a5922; }
+    .plate { width: 1272px; height: 1050px; overflow: hidden; margin-top: 28px; }
+    .plate img { width: 100%; height: 100%; object-fit: cover; object-position: center 46%; display: block; }
+    .copy { margin-top: 32px; }
+    .head { font-size: 88px; font-weight: 400; line-height: 0.94; letter-spacing: -0.036em; color: #1a1714; }
+    .sub { margin-top: 16px; font-size: 24px; color: #4c453b; line-height: 1.46; }
+    .foot {
+      margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(26, 23, 20, 0.16);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    </style></head><body>
+      <div class="top-bar">
+        <span class="kicker sans">O PRESENTE QUE FAZ CHORAR ANTES DE ABRIR</span>
+        <span class="sans" style="font-size:15px; letter-spacing:0.20em; color:#6e6659; text-transform:uppercase;">FOTO ANTIGA OU DE CELULAR</span>
+      </div>
+      <div class="plate"><img src="file:///Users/stalotech/Desktop/malta/criativos/raw_v2/p03_grandma_vintage_vs_painting.png" alt="" /></div>
+      <div class="copy">
+        <h1 class="head serif">
+          Para quem já tem tudo —<br/>
+          <span class="serif-it">menos esse dia na parede.</span>
+        </h1>
+        <p class="sub sans">
+          Resgate uma foto especial da família e veja virar pintura a óleo em 60 segundos, de graça.
+        </p>
+      </div>
+      <div class="foot">
+        <div class="brand-lockup">
+        <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+          <defs><linearGradient id="gl" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#A67E38"/><stop offset="50%" stop-color="#7A5922"/><stop offset="100%" stop-color="#4F3812"/>
+          </linearGradient></defs>
+          <path d="M17 7.5H47L56.5 17V47L47 56.5H17L7.5 47V17L17 7.5Z" stroke="url(#gl)" stroke-width="2.0"/>
+          <path d="M19.5 12H44.5L52 19.5V44.5L44.5 52H19.5L12 44.5V19.5L19.5 12Z" stroke="#1A1714" stroke-opacity="0.20" stroke-width="1.1"/>
+          <path d="M32 14.8L33.8 17.2L32 19.6L30.2 17.2L32 14.8Z" fill="url(#gl)"/>
+          <circle cx="32" cy="48.5" r="1.5" fill="url(#gl)"/>
+          <path d="M18 43V23L32 37L46 23V43" stroke="#1A1714" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path d="M24.2 43L32 24.4L39.8 43" stroke="url(#gl)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M27.2 36.8H36.8" stroke="url(#gl)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg><span class="brand-wordmark">Atelier<em>by Malta</em></span></div>
+        <div class="cta" style="color:#1a1714;"><span>FAZER PRÉVIA GRÁTIS AGORA</span><span class="arrow"></span></div>
+      </div>
+    </body></html>

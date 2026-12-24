@@ -9,6 +9,8 @@ interface HeroPortalIntroProps {
   onLeadMasterChange: (idx: number) => void;
   onProgress: (p: number) => void;
   onComplete: () => void;
+  onBuyNow?: () => void;
+  onBuyNowComplete?: () => void;
 }
 
 function easeOutCubic(t: number): number {
@@ -40,7 +42,10 @@ export const HeroPortalIntro: React.FC<HeroPortalIntroProps> = ({
   onLeadMasterChange,
   onProgress,
   onComplete,
+  onBuyNow,
+  onBuyNowComplete,
 }) => {
+  const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoLayerRef = useRef<HTMLDivElement>(null);
   const salonBackdropRef = useRef<HTMLDivElement>(null);
@@ -51,8 +56,33 @@ export const HeroPortalIntro: React.FC<HeroPortalIntroProps> = ({
   const divingRef = useRef(false);
   const completedRef = useRef(false);
   const rafRef = useRef<number>(0);
+  const buyTimerRef = useRef<number | null>(null);
 
   const [leadMasterIdx, setLeadMasterIdx] = useState(1);
+
+  const handleBuyNowClick = () => {
+    if (divingRef.current || completedRef.current) return;
+    divingRef.current = true;
+    completedRef.current = true;
+
+    const v = videoRef.current;
+    if (v) v.pause();
+
+    onBuyNow?.();
+
+    const root = rootRef.current;
+    if (root) {
+      root.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)';
+      root.style.pointerEvents = 'none';
+      requestAnimationFrame(() => {
+        if (rootRef.current) rootRef.current.style.opacity = '0';
+      });
+    }
+
+    buyTimerRef.current = window.setTimeout(() => {
+      onBuyNowComplete?.();
+    }, 330);
+  };
 
   // Calcula centro EXATO da moldura barroca no vídeo 16:9 sob object-cover object-top
   const computeFrameRect = (videoTimeSec: number) => {
@@ -239,6 +269,11 @@ export const HeroPortalIntro: React.FC<HeroPortalIntroProps> = ({
     completedRef.current = false;
     onProgress(0);
 
+    if (rootRef.current) {
+      rootRef.current.style.transition = '';
+      rootRef.current.style.opacity = '1';
+      rootRef.current.style.pointerEvents = '';
+    }
     if (videoLayerRef.current) {
       videoLayerRef.current.style.transform = 'perspective(1400px) scale(1)';
       videoLayerRef.current.style.opacity = '1';
@@ -310,6 +345,7 @@ export const HeroPortalIntro: React.FC<HeroPortalIntroProps> = ({
 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (buyTimerRef.current !== null) window.clearTimeout(buyTimerRef.current);
       v?.removeEventListener('timeupdate', onTimeUpdate);
       v?.removeEventListener('ended', onEnded);
       window.removeEventListener('wheel', onWheel);
@@ -323,6 +359,7 @@ export const HeroPortalIntro: React.FC<HeroPortalIntroProps> = ({
 
   return (
     <div
+      ref={rootRef}
       aria-label="Abertura cinematográfica Atelier by Malta"
       className="fixed inset-0 z-[10000] overflow-hidden"
     >
@@ -384,10 +421,10 @@ export const HeroPortalIntro: React.FC<HeroPortalIntroProps> = ({
       >
         <button
           type="button"
-          onClick={triggerDive}
+          onClick={handleBuyNowClick}
           className="pointer-events-auto inline-flex min-h-[48px] items-center gap-2.5 rounded-full border border-[#f2efe8]/28 bg-[#12120e]/60 px-6 text-[11px] font-medium uppercase tracking-[0.16em] text-[#f2efe8] backdrop-blur-md transition-all hover:border-[#f2efe8] hover:bg-[#f2efe8] hover:text-[#161511] sm:h-[42px] sm:min-h-[42px]"
         >
-          <span>Entrar na coleção</span>
+          <span>Compre agora</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
 

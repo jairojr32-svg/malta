@@ -1,0 +1,72 @@
+{
+  "v02_shot4_framed_klimt": {
+    "video_path": "/Users/stalotech/Desktop/malta/criativos/video_clips_raw/v02_shot4_framed_klimt.mp4",
+    "total_frames": 144,
+    "duration_s": 6.0,
+    "max_frame_diff": 2.57,
+    "median_frame_diff": 1.79,
+    "has_internal_jump_cut": false,
+    "max_spike_time_s": 2.62,
+    "recommended_window_s": [
+      3.04,
+      5.92
+    ],
+    "recommended_window_max_diff": 2.37
+  },
+  "v03_shot1_unboxing_box": {
+    "video_path": "/Users/stalotech/Desktop/malta/criativos/video_clips_raw/v03_shot1_unboxing_box.mp4",
+    "total_frames": 144,
+    "duration_s": 6.0,
+    "max_frame_diff": 8.52,
+    "median_frame_diff": 1.39,
+    "has_internal_jump_cut": false,
+    "max_spike_time_s": 2.79,
+    "recommended_window_s": [
+      2.96,
+      5.83
+    ],
+    "recommended_window_max_diff": 5.19
+  },
+  "v03_shot2_unveil_painting": {
+    "video_path": "/Users/stalotech/Desktop/malta/criativos/video_clips_raw/v03_shot2_unveil_painting.mp4",
+    "total_frames": 144,
+    "duration_s": 6.0,
+    "max_frame_diff": 8.0,
+    "median_frame_diff": 3.71,
+    "has_internal_jump_cut": false,
+    "max_spike_time_s": 2.17,
+    "recommended_window_s": [
+      2.83,
+      5.71
+    ],
+    "recommended_window_max_diff": 4.93
+  },
+  "v03_shot3_macro_frame_craft": {
+    "video_path": "/Users/stalotech/Desktop/malta/criativos/video_clips_raw/v03_shot3_macro_frame_craft.mp4",
+    "total_frames": 144,
+    "duration_s": 6.0,
+    "max_frame_diff": 63.8,
+    "median_frame_diff": 3.59,
+    "has_internal_jump_cut": true,
+    "max_spike_time_s": 1.58,
+    "recommended_window_s": [
+      1.62,
+      4.5
+    ],
+    "recommended_window_max_diff": 4.49
+  },
+  "v03_shot4_family_room_wall": {
+    "video_path": "/Users/stalotech/Desktop/malta/criativos/video_clips_raw/v03_shot4_family_room_wall.mp4",
+    "total_frames": 144,
+    "duration_s": 6.0,
+    "max_frame_diff": 2.13,
+    "median_frame_diff": 1.24,
+    "has_internal_jump_cut": false,
+    "max_spike_time_s": 5.29,
+    "recommended_window_s": [
+      0.12,
+      3.0
+    ],
+    "recommended_window_max_diff": 1.34
+  }
+}

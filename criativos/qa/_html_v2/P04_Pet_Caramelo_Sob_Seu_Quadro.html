@@ -1,0 +1,64 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+    
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400..500&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; text-shadow: none !important; }
+html, body {
+  width: 1440px; height: 1800px; overflow: hidden;
+  -webkit-font-smoothing: antialiased; font-feature-settings: "liga" 1, "kern" 1;
+}
+.serif { font-family: 'Newsreader', Georgia, serif; font-optical-sizing: auto; font-variation-settings: "opsz" 72; }
+.serif-it { font-family: 'Newsreader', Georgia, serif; font-style: italic; font-optical-sizing: auto; font-variation-settings: "opsz" 72; }
+.sans { font-family: 'Instrument Sans', -apple-system, sans-serif; font-variant-numeric: tabular-nums lining-nums; }
+.brand-lockup { display: inline-flex; align-items: center; gap: 14px; }
+.brand-wordmark { font-family: 'Newsreader', Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -0.02em; line-height: 1; }
+.brand-wordmark em { font-style: italic; margin-left: 5px; }
+.dotted { flex: 1; border-bottom: 1.5px dotted currentColor; opacity: 0.34; margin: 0 18px; transform: translateY(-4px); }
+.cta { display: inline-flex; align-items: center; gap: 14px; font-family: 'Instrument Sans', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: 0.19em; text-transform: uppercase; line-height: 1; }
+.arrow { display: inline-block; width: 38px; height: 1.2px; background: currentColor; position: relative; }
+.arrow::after { content: ''; position: absolute; right: 0; top: -4.5px; width: 9px; height: 9px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); }
+
+    body { background: #ded8cc; color: #1a1714; display: flex; flex-direction: column; }
+    .stage { width: 1440px; height: 1140px; overflow: hidden; }
+    .stage img { width: 100%; height: 100%; object-fit: cover; object-position: center 46%; display: block; }
+    .rule { width: 1440px; height: 1px; background: rgba(140, 106, 50, 0.55); }
+    .folio { flex: 1; background: #ded8cc; padding: 44px 84px 58px 84px; display: flex; flex-direction: column; justify-content: space-between; }
+    .kicker { display: flex; align-items: center; font-size: 16px; font-weight: 600; letter-spacing: 0.21em; text-transform: uppercase; color: #7a5922; }
+    .head { font-size: 92px; font-weight: 400; line-height: 0.94; letter-spacing: -0.036em; color: #1a1714; margin-top: 8px; }
+    .sub { font-size: 24px; line-height: 1.45; color: #4c453b; margin-top: 14px; }
+    .foot { padding-top: 24px; border-top: 1px solid rgba(140, 106, 50, 0.42); display: flex; align-items: center; justify-content: space-between; }
+    </style></head><body>
+      <div class="stage"><img src="file:///Users/stalotech/Desktop/malta/criativos/raw_v2/p04_caramelo_dog_under_painting_4x5.png" alt="" /></div>
+      <div class="rule"></div>
+      <div class="folio">
+        <div class="kicker sans">
+          <span>2.000 FOTOS DO SEU PET NO CELULAR</span>
+          <span class="dotted" style="color:#4c453b;"></span>
+          <span>PRÉVIA GRÁTIS EM 60S</span>
+        </div>
+        <div>
+          <h1 class="head serif">
+            A nobreza dele merece<br/>
+            <span class="serif-it">um lugar na sala.</span>
+          </h1>
+          <p class="sub sans">
+            Envie 1 foto do seu cachorro ou gato — sem fantasia brega, com dignidade de museu. Só pague se amar.
+          </p>
+        </div>
+        <div class="foot">
+          <div class="brand-lockup">
+        <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+          <defs><linearGradient id="gl" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#A67E38"/><stop offset="50%" stop-color="#7A5922"/><stop offset="100%" stop-color="#4F3812"/>
+          </linearGradient></defs>
+          <path d="M17 7.5H47L56.5 17V47L47 56.5H17L7.5 47V17L17 7.5Z" stroke="url(#gl)" stroke-width="2.0"/>
+          <path d="M19.5 12H44.5L52 19.5V44.5L44.5 52H19.5L12 44.5V19.5L19.5 12Z" stroke="#1A1714" stroke-opacity="0.20" stroke-width="1.1"/>
+          <path d="M32 14.8L33.8 17.2L32 19.6L30.2 17.2L32 14.8Z" fill="url(#gl)"/>
+          <circle cx="32" cy="48.5" r="1.5" fill="url(#gl)"/>
+          <path d="M18 43V23L32 37L46 23V43" stroke="#1A1714" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path d="M24.2 43L32 24.4L39.8 43" stroke="url(#gl)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M27.2 36.8H36.8" stroke="url(#gl)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg><span class="brand-wordmark">Atelier<em>by Malta</em></span></div>
+          <div class="cta" style="color:#1a1714;"><span>VER MEU PET COMO OBRA</span><span class="arrow"></span></div>
+        </div>
+      </div>
+    </body></html>
