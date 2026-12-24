@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Menu, X, ArrowUpRight, Play } from 'lucide-react';
+import { ChevronDown, Menu, X, ArrowUpRight } from 'lucide-react';
 import { MASTER_ARTISTS, NAV_CHAPTERS } from '../data/atelierData';
 import { AtelierLogo } from './AtelierLogo';
 
@@ -10,7 +10,6 @@ interface HeaderAndSidebarProps {
   visible: boolean;
   onSelectMaster: (masterId: string) => void;
   onJumpTo: (sectionId: string) => void;
-  onReplayIntro: () => void;
   onOverlayChange?: (open: boolean) => void;
 }
 
@@ -21,7 +20,6 @@ export const HeaderAndSidebar: React.FC<HeaderAndSidebarProps> = ({
   visible,
   onSelectMaster,
   onJumpTo,
-  onReplayIntro,
   onOverlayChange,
 }) => {
   const [mastersOpen, setMastersOpen] = useState(false);
@@ -276,22 +274,8 @@ export const HeaderAndSidebar: React.FC<HeaderAndSidebarProps> = ({
 
             <span aria-hidden="true" className="hidden h-4 w-[1px] bg-current/15 lg:block" />
 
-            {/* Botão circular discreto Rever Filme + CTA Criar obra */}
+            {/* CTA Criar obra */}
             <div className="flex shrink-0 items-center gap-1 pl-0.5 sm:gap-1.5">
-              <button
-                type="button"
-                onClick={onReplayIntro}
-                title="Rever filme de abertura 4K"
-                aria-label="Rever filme de abertura 4K"
-                className={`hidden h-8 w-8 items-center justify-center rounded-full transition-colors md:inline-flex ${
-                  isLight
-                    ? 'text-[#4a473e] hover:bg-[#161511]/8 hover:text-[#161511]'
-                    : 'text-[#aea89c] hover:bg-[#f2efe8]/12 hover:text-[#f2efe8]'
-                }`}
-              >
-                <Play className="ml-0.5 h-3 w-3 fill-current" />
-              </button>
-
               <button
                 type="button"
                 onClick={() => {
@@ -445,18 +429,7 @@ export const HeaderAndSidebar: React.FC<HeaderAndSidebarProps> = ({
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-current/12 pt-2.5 text-[11px] font-medium uppercase tracking-[0.14em] opacity-85">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onReplayIntro();
-                }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 transition-opacity hover:opacity-100"
-              >
-                <Play className="h-2.5 w-2.5 fill-current" />
-                <span className="border-b border-current/30 pb-0.5">Rever filme 4K</span>
-              </button>
+            <div className="mt-4 flex items-center justify-end border-t border-current/12 pt-2.5 text-[11px] font-medium uppercase tracking-[0.14em] opacity-85">
               <a
                 href="https://wa.me/5534997951358"
                 target="_blank"

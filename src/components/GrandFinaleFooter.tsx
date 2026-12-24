@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Play } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { NAV_CHAPTERS } from '../data/atelierData';
 import { AtelierLogo } from './AtelierLogo';
 import { MuseumFrame } from './MuseumFrame';
@@ -8,7 +8,6 @@ interface GrandFinaleFooterProps {
   onStartNow: () => void;
   onSelectMaster?: (masterId: string) => void;
   onJumpTo: (sectionId: string) => void;
-  onReplayIntro: () => void;
 }
 
 interface SalonPiece {
@@ -118,7 +117,6 @@ export const GrandFinaleFooter: React.FC<GrandFinaleFooterProps> = ({
   onStartNow,
   onSelectMaster,
   onJumpTo,
-  onReplayIntro,
 }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
@@ -653,14 +651,6 @@ export const GrandFinaleFooter: React.FC<GrandFinaleFooterProps> = ({
                 <span>WhatsApp da Curadoria</span>
                 <ArrowUpRight className="h-3 w-3 opacity-65" />
               </a>
-              <button
-                type="button"
-                onClick={onReplayIntro}
-                className="inline-flex min-h-[38px] items-center gap-1.5 transition-colors hover:text-[#1a1714] md:min-h-0"
-              >
-                <Play className="h-2.5 w-2.5 fill-current opacity-70" />
-                <span>Rever filme de abertura 4K</span>
-              </button>
               <p className="mono mt-1 w-full text-[10px] uppercase tracking-[0.14em] text-[#6e6659] md:mt-2">
                 © 2026 Atelier by Malta · Frete grátis com seguro Brasil
               </p>

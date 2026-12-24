@@ -3,7 +3,6 @@ import Lenis from 'lenis';
 import { type FrameStyle, type MasterArtist } from './data/atelierData';
 import { HeaderAndSidebar } from './components/HeaderAndSidebar';
 import { AmbientStage } from './components/AmbientStage';
-import { HeroPortalIntro } from './components/HeroPortalIntro';
 import { AtelierConfigurator } from './components/AtelierConfigurator';
 import { LivingBookGallery } from './components/LivingBookGallery';
 import { MastersExhibition } from './components/MastersExhibition';
@@ -15,12 +14,6 @@ import { MuseumCursor } from './components/MuseumCursor';
 
 export function App() {
   const lenisRef = useRef<Lenis | null>(null);
-  const mainStageRef = useRef<HTMLElement>(null);
-
-  const [introActive, setIntroActive] = useState(true);
-  const [portalLeadIdx, setPortalLeadIdx] = useState(1);
-  const [scrollCooldown, setScrollCooldown] = useState(false);
-  const [headerReady, setHeaderReady] = useState(false);
 
   const [activeChapterId, setActiveChapterId] = useState<string>('mestres');
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
@@ -60,9 +53,9 @@ export function App() {
     }
   }, []);
 
-  // Trava scroll durante abertura 4K, cooldown de inércia (450ms) e modais/drawers
+  // Trava scroll apenas quando modais/drawers estiverem abertos
   useEffect(() => {
-    const locked = introActive || scrollCooldown || overlayLocked || Boolean(inspectedMaster);
+    const locked = overlayLocked || Boolean(inspectedMaster);
     const overflowValue = locked ? 'hidden' : '';
     document.documentElement.style.overflow = overflowValue;
     document.body.style.overflow = overflowValue;
@@ -75,35 +68,7 @@ export function App() {
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     };
-  }, [introActive, scrollCooldown, overlayLocked, inspectedMaster]);
-
-  // Define opacidade inicial de <main> via ref (evita reset de opacity se setPortalLeadIdx re-renderizar durante o mergulho!)
-  useEffect(() => {
-    if (mainStageRef.current) {
-      mainStageRef.current.style.opacity = introActive ? '0' : '1';
-    }
-  }, [introActive]);
-
-  useEffect(() => {
-    if (!scrollCooldown) return;
-    const absorbWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    const absorbTouch = (e: TouchEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener('wheel', absorbWheel, { passive: false });
-    window.addEventListener('touchmove', absorbTouch, { passive: false });
-    const tid = window.setTimeout(() => {
-      setScrollCooldown(false);
-    }, 450);
-    return () => {
-      window.clearTimeout(tid);
-      window.removeEventListener('wheel', absorbWheel);
-      window.removeEventListener('touchmove', absorbTouch);
-    };
-  }, [scrollCooldown]);
+  }, [overlayLocked, inspectedMaster]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-nav-theme', theme);
@@ -115,7 +80,7 @@ export function App() {
     }
   }, [theme]);
 
-  // Detecção sincronizada exatamente com AmbientStage (probeY = 46% da viewport) com cache de nós + guarda rAF!
+  // Detecção sincronizada exatamente com AmbientStage (probeY = 46% da viewport)
   useEffect(() => {
     let nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-theme]'));
     let rafId = 0;
@@ -163,7 +128,7 @@ export function App() {
     };
   }, []);
 
-  // Scroll fluido sincronizado com Lenis (sem conflito em mobile drawers nem salto de 930svh!)
+  // Scroll fluido sincronizado com Lenis
   const scrollToY = useCallback((targetY: number, allowImmediate = false) => {
     const dist = Math.abs(targetY - window.scrollY);
     const immediate = allowImmediate && dist > window.innerHeight * 3.5;
@@ -198,56 +163,6 @@ export function App() {
     [scrollToY]
   );
 
-  const handlePortalProgress = useCallback((p: number) => {
-    const mainEl = mainStageRef.current;
-    if (!mainEl) return;
-    mainEl.style.opacity = Math.min(1, Math.max(0, p)).toFixed(3);
-  }, []);
-
-  const handlePortalComplete = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    lenisRef.current?.scrollTo(0, { immediate: true, force: true });
-    setScrollCooldown(true);
-    setIntroActive(false);
-    setHeaderReady(true);
-  }, []);
-
-  const handleBuyNowFromHero = useCallback(() => {
-    document.documentElement.style.overflow = '';
-    document.body.style.overflow = '';
-    if (mainStageRef.current) {
-      mainStageRef.current.style.opacity = '1';
-    }
-    setHeaderReady(true);
-    const el = document.getElementById('atelier');
-    if (el) {
-      const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 12);
-      window.scrollTo({ top: targetY, behavior: 'auto' });
-      lenisRef.current?.start();
-      lenisRef.current?.scrollTo(targetY, { immediate: true, force: true });
-    }
-  }, []);
-
-  const handleBuyNowComplete = useCallback(() => {
-    setIntroActive(false);
-    requestAnimationFrame(() => {
-      const el = document.getElementById('atelier');
-      if (el) {
-        const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 12);
-        window.scrollTo({ top: targetY, behavior: 'auto' });
-        lenisRef.current?.start();
-        lenisRef.current?.scrollTo(targetY, { immediate: true, force: true });
-      }
-    });
-  }, []);
-
-  const handleReplayIntro = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    lenisRef.current?.scrollTo(0, { immediate: true, force: true });
-    setHeaderReady(false);
-    setIntroActive(true);
-  }, []);
-
   const handleChooseMaster = useCallback(
     (masterId: string, frameId?: FrameStyle['id']) => {
       setSelectedMasterId(masterId);
@@ -263,36 +178,25 @@ export function App() {
   return (
     <div className="relative min-h-[100svh] w-full bg-transparent text-[#1a1714]">
       {/* PALCO ATMOSFÉRICO 3D VIVO */}
-      <AmbientStage activeMasterId={ambientMasterId} paused={introActive} />
-
-      {/* PORTAL 3D DE ABERTURA 4K */}
-      <HeroPortalIntro
-        active={introActive}
-        onLeadMasterChange={setPortalLeadIdx}
-        onProgress={handlePortalProgress}
-        onComplete={handlePortalComplete}
-        onBuyNow={handleBuyNowFromHero}
-        onBuyNowComplete={handleBuyNowComplete}
-      />
+      <AmbientStage activeMasterId={ambientMasterId} paused={false} />
 
       {/* HEADER LIQUID GLASS ADAPTATIVO + FIO DE PROGRESSO */}
       <HeaderAndSidebar
         activeChapterId={activeChapterId}
         selectedMasterId={selectedMasterId}
         theme={theme}
-        visible={headerReady}
+        visible
         onSelectMaster={setSelectedMasterId}
         onJumpTo={jumpTo}
-        onReplayIntro={handleReplayIntro}
         onOverlayChange={setOverlayLocked}
       />
 
-      <main ref={mainStageRef} id="main-content" className="relative z-20 w-full">
+      <main id="main-content" className="relative z-20 w-full">
         {/* I · A COLEÇÃO (LIVRO 3D HOLLYWOOD 4 ATOS -> MATCH-CUT -> ROTUNDA 3D) */}
         <section id="mestres" data-nav-theme="light" className="relative overflow-x-clip bg-transparent">
           <LivingBookGallery
-            leadMasterIdx={portalLeadIdx}
-            introActive={introActive}
+            leadMasterIdx={1}
+            introActive={false}
             onPickMaster={handleChooseMaster}
           />
 
@@ -333,7 +237,6 @@ export function App() {
           onStartNow={() => jumpTo('atelier')}
           onSelectMaster={handleChooseMaster}
           onJumpTo={jumpTo}
-          onReplayIntro={handleReplayIntro}
         />
       </main>
 
@@ -344,7 +247,7 @@ export function App() {
       />
 
       {/* Lente Editorial Contextual de Museu (apenas desktop fine pointer) */}
-      <MuseumCursor disabled={introActive} />
+      <MuseumCursor disabled={false} />
     </div>
   );
 }
