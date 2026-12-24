@@ -599,7 +599,11 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
   };
 
   const ingestFile = async (file?: File | null) => {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+    const isImage =
+      file.type.startsWith('image/') ||
+      /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name);
+    if (!isImage) return;
     stopAiTimers();
     aiAbortRef.current?.abort();
     setAiError(null);

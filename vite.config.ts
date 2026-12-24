@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { resolveGeminiApiKey, transformPortraitWithAtelierAI } from './server/geminiAtelier';
+import { resolveGeminiApiKey, transformPortraitWithAtelierAI } from './api/transform.js';
 
 const MAX_BODY_BYTES = 18 * 1024 * 1024; // 18 MB
 
@@ -85,7 +85,6 @@ function attachAtelierApiMiddleware(
           imageDataUrl: result.imageDataUrl,
           mimeType: result.mimeType,
           modelUsed: result.modelUsed,
-          analysis: result.analysis,
           durationMs: result.durationMs,
         });
       } catch (err) {

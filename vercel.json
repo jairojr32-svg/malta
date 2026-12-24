@@ -1,0 +1,15 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/transform.js": {
+      "maxDuration": 60,
+      "memory": 1024,
+      "includeFiles": "public/assets/masters/*_thumb.webp"
+    },
+    "api/health.js": {
+      "maxDuration": 10
+    }
+  }
+}

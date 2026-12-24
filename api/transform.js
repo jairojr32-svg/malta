@@ -2,21 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export interface MasterStyleBlueprint {
-  id: string;
-  painterName: string;
-  movementAndEra: string;
-  signatureTechnique: string;
-  brushworkPhysics: string;
-  lightingArchitecture: string;
-  colorPalette: string[];
-  backgroundWorld: string;
-  humanWardrobeAdaptation: string;
-  petWardrobeAdaptation: string;
-  surfacePatina: string;
-}
-
-export const MASTER_STYLE_BLUEPRINTS: Record<string, MasterStyleBlueprint> = {
+export const MASTER_STYLE_BLUEPRINTS = {
   vangogh: {
     id: 'vangogh',
     painterName: 'Vincent van Gogh',
@@ -227,35 +213,9 @@ export const MASTER_STYLE_BLUEPRINTS: Record<string, MasterStyleBlueprint> = {
   },
 };
 
-export interface GeminiVisionAnalysis {
-  subjectType: string;
-  subjectCount: number;
-  isPet: boolean;
-  identityLock: string;
-  poseAndFraming: string;
-  clothingNotes: string;
-  expressionNotes: string;
-}
+const masterRefCache = new Map();
 
-export interface TransformPortraitParams {
-  imageBase64: string;
-  mimeType: string;
-  masterId: string;
-  projectRoot?: string;
-}
-
-export interface TransformPortraitResult {
-  imageDataUrl: string;
-  mimeType: string;
-  modelUsed: string;
-  analysis: GeminiVisionAnalysis | null;
-  durationMs: number;
-}
-
-const masterRefCache = new Map<string, { base64: string; mimeType: string }>();
-
-export function resolveGeminiApiKey(): string | null {
-  // Prioridade permanente: ~/.claude/gemini/api_key antes de variáveis de ambiente
+export function resolveGeminiApiKey() {
   try {
     const keyFile = path.join(os.homedir(), '.claude', 'gemini', 'api_key');
     if (fs.existsSync(keyFile)) {
@@ -263,45 +223,62 @@ export function resolveGeminiApiKey(): string | null {
       if (content) return content;
     }
   } catch {
-    // fallback para env
+    // ambiente serverless (Vercel) não possui ~/.claude/gemini/api_key
   }
   const envKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
   return envKey || null;
 }
 
-function loadMasterReferenceImage(
-  masterId: string,
-  projectRoot: string
-): { base64: string; mimeType: string } | null {
+async function loadMasterReferenceImage(masterId, projectRoot, originUrl) {
   const cached = masterRefCache.get(masterId);
   if (cached) return cached;
 
-  // Prioriza o thumb leve (~30 KB) para latência mínima preservando paleta e pincelada do mestre
   const candidates = [
     path.join(projectRoot, 'public', 'assets', 'masters', `${masterId}_thumb.webp`),
+    path.join(projectRoot, 'dist', 'assets', 'masters', `${masterId}_thumb.webp`),
     path.join(projectRoot, 'public', 'assets', 'masters', `${masterId}.webp`),
-    path.join(projectRoot, 'public', 'assets', 'masters', `${masterId}.png`),
-    path.join(projectRoot, 'public', 'assets', 'masters', `${masterId}.jpg`),
+    path.join(projectRoot, 'dist', 'assets', 'masters', `${masterId}.webp`),
   ];
 
   for (const filePath of candidates) {
-    if (fs.existsSync(filePath)) {
-      const buf = fs.readFileSync(filePath);
-      const ext = path.extname(filePath).toLowerCase();
-      const mimeType =
-        ext === '.webp' ? 'image/webp' : ext === '.jpg' ? 'image/jpeg' : 'image/png';
-      const entry = { base64: buf.toString('base64'), mimeType };
-      masterRefCache.set(masterId, entry);
-      return entry;
+    try {
+      if (fs.existsSync(filePath)) {
+        const buf = fs.readFileSync(filePath);
+        const entry = { base64: buf.toString('base64'), mimeType: 'image/webp' };
+        masterRefCache.set(masterId, entry);
+        return entry;
+      }
+    } catch {
+      // continua para próximo candidato
     }
   }
+
+  // Fallback HTTP na Vercel caso o arquivo esteja apenas no CDN estático
+  if (originUrl) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      const res = await fetch(`${originUrl}/assets/masters/${masterId}_thumb.webp`, {
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > 500) {
+          const entry = { base64: buf.toString('base64'), mimeType: 'image/webp' };
+          masterRefCache.set(masterId, entry);
+          return entry;
+        }
+      }
+    } catch {
+      // segue sem imagem de referência secundária se CDN falhar
+    }
+  }
+
   return null;
 }
 
-function buildStructuredPaintingPrompt(
-  blueprint: MasterStyleBlueprint,
-  hasStyleReference: boolean
-): string {
+function buildStructuredPaintingPrompt(blueprint, hasStyleReference) {
   const promptPayload = {
     role: 'Master Fine-Art Museum Portrait Painter — Atelier by Malta',
     objective: `Transform the exact subject(s) from IMAGE 1 into an authentic, museum-grade vertical 3:4 oil painting masterpiece painted unmistakably in the historical style of ${blueprint.painterName} (${blueprint.movementAndEra}).`,
@@ -338,18 +315,12 @@ function buildStructuredPaintingPrompt(
   return JSON.stringify(promptPayload);
 }
 
-async function callNanoBananaModel(
-  apiKey: string,
-  model: string,
-  promptText: string,
-  userImage: { base64: string; mimeType: string },
-  styleRefImage: { base64: string; mimeType: string } | null
-): Promise<{ base64: string; mimeType: string }> {
+async function callNanoBananaModel(apiKey, model, promptText, userImage, styleRefImage) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
     apiKey
   )}`;
 
-  const parts: Array<Record<string, unknown>> = [
+  const parts = [
     { text: promptText },
     { text: 'IMAGE 1 (PRIMARY IDENTITY, LIKENESS & POSE SOURCE):' },
     { inline_data: { mime_type: userImage.mimeType, data: userImage.base64 } },
@@ -364,8 +335,8 @@ async function callNanoBananaModel(
     });
   }
 
-  const imageConfig: Record<string, string> = { aspectRatio: '3:4' };
-  const generationConfig: Record<string, unknown> = {
+  const imageConfig = { aspectRatio: '3:4' };
+  const generationConfig = {
     responseModalities: ['IMAGE'],
     imageConfig,
   };
@@ -375,20 +346,15 @@ async function callNanoBananaModel(
     generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
   }
 
-  const body = {
-    contents: [{ parts }],
-    generationConfig,
-  };
-
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 35000);
+  const timer = setTimeout(() => controller.abort(), 40000);
 
-  let res: Response;
+  let res;
   try {
     res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ contents: [{ parts }], generationConfig }),
       signal: controller.signal,
     });
   } finally {
@@ -400,19 +366,7 @@ async function callNanoBananaModel(
     throw new Error(`Gemini API (${model}) HTTP ${res.status}: ${rawBody.slice(0, 280)}`);
   }
 
-  const data = JSON.parse(rawBody) as {
-    error?: { message?: string };
-    candidates?: Array<{
-      finishReason?: string;
-      content?: {
-        parts?: Array<{
-          text?: string;
-          inlineData?: { mimeType?: string; data?: string };
-          inline_data?: { mime_type?: string; data?: string };
-        }>;
-      };
-    }>;
-  };
+  const data = JSON.parse(rawBody);
 
   if (data.error?.message) {
     throw new Error(`Gemini API (${model}): ${data.error.message.slice(0, 280)}`);
@@ -422,10 +376,7 @@ async function callNanoBananaModel(
     for (const part of candidate.content?.parts || []) {
       const inline = part.inlineData || part.inline_data;
       if (inline?.data) {
-        const mime =
-          ('mimeType' in inline ? inline.mimeType : undefined) ||
-          ('mime_type' in inline ? inline.mime_type : undefined) ||
-          'image/png';
+        const mime = inline.mimeType || inline.mime_type || 'image/png';
         return { base64: inline.data, mimeType: mime };
       }
     }
@@ -435,24 +386,24 @@ async function callNanoBananaModel(
   throw new Error(`Modelo ${model} não retornou imagem (${reason}).`);
 }
 
-export async function transformPortraitWithAtelierAI(
-  params: TransformPortraitParams
-): Promise<TransformPortraitResult> {
+export async function transformPortraitWithAtelierAI(params) {
   const t0 = Date.now();
   const apiKey = resolveGeminiApiKey();
   if (!apiKey) {
     throw new Error(
-      'Chave da API Gemini não encontrada. Configure ~/.claude/gemini/api_key ou GEMINI_API_KEY.'
+      'Chave GEMINI_API_KEY não configurada na Vercel. Vá em Project Settings → Environment Variables, adicione GEMINI_API_KEY e faça Redeploy.'
     );
   }
 
   const blueprint = MASTER_STYLE_BLUEPRINTS[params.masterId] || MASTER_STYLE_BLUEPRINTS.rembrandt;
   const projectRoot = params.projectRoot || process.cwd();
-  const cleanBase64 = params.imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+  const cleanBase64 = String(params.imageBase64 || '').replace(
+    /^data:image\/[a-zA-Z0-9.+-]+;base64,/,
+    ''
+  );
   const mimeType = params.mimeType || 'image/jpeg';
 
-  // Pipeline ultra-rápido em 1 etapa multimodal (Gemini 3.1 visão nativa + pintura Nano Banana ~10s)
-  const styleRef = loadMasterReferenceImage(blueprint.id, projectRoot);
+  const styleRef = await loadMasterReferenceImage(blueprint.id, projectRoot, params.originUrl);
   const promptText = buildStructuredPaintingPrompt(blueprint, Boolean(styleRef));
 
   const modelChain = [
@@ -460,7 +411,7 @@ export async function transformPortraitWithAtelierAI(
     'gemini-3.1-flash-image',
     'gemini-2.5-flash-image',
   ];
-  let lastError: Error | null = null;
+  let lastError = null;
 
   for (const model of modelChain) {
     try {
@@ -475,7 +426,6 @@ export async function transformPortraitWithAtelierAI(
         imageDataUrl: `data:${generated.mimeType};base64,${generated.base64}`,
         mimeType: generated.mimeType,
         modelUsed: model,
-        analysis: null,
         durationMs: Date.now() - t0,
       };
     } catch (err) {
@@ -484,4 +434,101 @@ export async function transformPortraitWithAtelierAI(
   }
 
   throw lastError || new Error('Não foi possível gerar a pintura no momento.');
+}
+
+const MAX_BODY_BYTES = 12 * 1024 * 1024;
+
+async function readRequestJson(req) {
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === 'string') {
+      return req.body.trim() ? JSON.parse(req.body) : {};
+    }
+    if (Buffer.isBuffer(req.body)) {
+      const text = req.body.toString('utf8').trim();
+      return text ? JSON.parse(text) : {};
+    }
+    if (typeof req.body === 'object' && Object.keys(req.body).length > 0) {
+      return req.body;
+    }
+  }
+
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        reject(new Error('Imagem excede o limite permitido.'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8').trim();
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error('Corpo JSON inválido.'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, status, payload) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(payload));
+}
+
+export default async function handler(req, res) {
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.setHeader('Allow', 'POST, OPTIONS');
+    res.end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    sendJson(res, 405, { ok: false, error: 'Method Not Allowed' });
+    return;
+  }
+
+  try {
+    const parsed = await readRequestJson(req);
+    const imageBase64 = typeof parsed.imageBase64 === 'string' ? parsed.imageBase64 : '';
+    const mimeType = typeof parsed.mimeType === 'string' ? parsed.mimeType : 'image/jpeg';
+    const masterId = typeof parsed.masterId === 'string' ? parsed.masterId : 'rembrandt';
+
+    if (!imageBase64 || imageBase64.length < 100) {
+      sendJson(res, 400, { ok: false, error: 'Envie uma imagem válida para gerar a obra.' });
+      return;
+    }
+
+    const host = req.headers?.host;
+    const proto = req.headers?.['x-forwarded-proto'] || 'https';
+    const originUrl = host ? `${proto}://${host}` : undefined;
+
+    const result = await transformPortraitWithAtelierAI({
+      imageBase64,
+      mimeType,
+      masterId,
+      projectRoot: process.cwd(),
+      originUrl,
+    });
+
+    sendJson(res, 200, {
+      ok: true,
+      imageDataUrl: result.imageDataUrl,
+      mimeType: result.mimeType,
+      modelUsed: result.modelUsed,
+      durationMs: result.durationMs,
+    });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Falha inesperada ao gerar a obra com a API Gemini.';
+    sendJson(res, 500, { ok: false, error: message });
+  }
 }

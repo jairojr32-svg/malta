@@ -17,10 +17,11 @@ export interface AtelierAiTransformResponse {
 }
 
 const MAX_DIMENSION = 1024;
+const MAX_BASE64_CHARS = 2_400_000; // Bem abaixo do limite de 4,5 MB das Functions da Vercel
 
 /**
  * Normaliza a foto enviada pelo usuário (redimensiona mantendo nitidez facial e orientação)
- * para envio rápido e fiel à API Gemini + Nano Banana Pro.
+ * para envio rápido e seguro tanto em localhost quanto nas Serverless Functions da Vercel.
  */
 export async function preparePhotoForAtelierAI(file: File): Promise<PreparedPhoto> {
   const objectUrl = URL.createObjectURL(file);
@@ -29,7 +30,8 @@ export async function preparePhotoForAtelierAI(file: File): Promise<PreparedPhot
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Não foi possível ler esta imagem. Tente JPG, PNG ou WebP.'));
+      el.onerror = () =>
+        reject(new Error('Não foi possível ler esta imagem. Tente JPG, PNG ou WebP.'));
       el.src = objectUrl;
     });
 
@@ -50,8 +52,15 @@ export async function preparePhotoForAtelierAI(file: File): Promise<PreparedPhot
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, dstW, dstH);
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-    const base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+    let quality = 0.85;
+    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+    let base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+
+    while (base64.length > MAX_BASE64_CHARS && quality > 0.55) {
+      quality -= 0.1;
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+      base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+    }
 
     return {
       base64,
@@ -84,7 +93,24 @@ export async function generateAtelierArtwork(params: {
     signal: params.signal,
   });
 
-  const data = (await res.json().catch(() => ({}))) as AtelierAiTransformResponse;
+  const rawText = await res.text();
+  let data: AtelierAiTransformResponse = { ok: false };
+  try {
+    data = JSON.parse(rawText) as AtelierAiTransformResponse;
+  } catch {
+    if (res.status === 404) {
+      throw new Error(
+        'Rota /api/transform não encontrada no servidor. Verifique se o deploy na Vercel publicou a pasta api/.'
+      );
+    }
+    if (res.status === 413) {
+      throw new Error('Foto muito grande para envio. Tente uma imagem menor.');
+    }
+    throw new Error(
+      `Erro no servidor (HTTP ${res.status}): ${rawText.replace(/<[^>]+>/g, ' ').trim().slice(0, 140) || 'falha inesperada'}`
+    );
+  }
+
   if (!res.ok || !data.ok || !data.imageDataUrl) {
     throw new Error(data.error || `Erro ao gerar prévia (HTTP ${res.status}).`);
   }
