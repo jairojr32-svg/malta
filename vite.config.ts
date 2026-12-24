@@ -54,8 +54,8 @@ function attachAtelierApiMiddleware(
         ok: true,
         configured: Boolean(resolveGeminiApiKey()),
         models: {
-          vision: 'gemini-2.5-flash',
-          image: 'gemini-3-pro-image',
+          primary: 'gemini-3.1-flash-lite-image',
+          fallback: 'gemini-3.1-flash-image',
         },
       });
       return;

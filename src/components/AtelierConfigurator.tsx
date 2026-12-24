@@ -1127,8 +1127,8 @@ export const AtelierConfigurator: React.FC<AtelierConfiguratorProps> = ({
                               </p>
                               <p className="mono mt-1.5 text-[9.5px] uppercase tracking-[0.16em] text-[#c8ae78]">
                                 {aiPhase === 'analyzing'
-                                  ? 'Gemini Curadoria Visual'
-                                  : 'Nano Banana Pro · 2K Fine Art'}
+                                  ? 'Gemini 3.1 · Leitura facial'
+                                  : 'Nano Banana · Pintura Fine Art'}
                                 {aiElapsedSec > 0 ? ` · ${aiElapsedSec}s` : ''}
                               </p>
                               <p className="mt-2 max-w-[230px] text-[10.5px] leading-snug text-[#efeae0]/70">

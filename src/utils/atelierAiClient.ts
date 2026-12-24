@@ -16,7 +16,7 @@ export interface AtelierAiTransformResponse {
   error?: string;
 }
 
-const MAX_DIMENSION = 1440;
+const MAX_DIMENSION = 1024;
 
 /**
  * Normaliza a foto enviada pelo usuário (redimensiona mantendo nitidez facial e orientação)
@@ -50,7 +50,7 @@ export async function preparePhotoForAtelierAI(file: File): Promise<PreparedPhot
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, dstW, dstH);
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
     const base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
 
     return {

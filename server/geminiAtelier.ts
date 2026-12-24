@@ -276,7 +276,9 @@ function loadMasterReferenceImage(
   const cached = masterRefCache.get(masterId);
   if (cached) return cached;
 
+  // Prioriza o thumb leve (~30 KB) para latência mínima preservando paleta e pincelada do mestre
   const candidates = [
+    path.join(projectRoot, 'public', 'assets', 'masters', `${masterId}_thumb.webp`),
     path.join(projectRoot, 'public', 'assets', 'masters', `${masterId}.webp`),
     path.join(projectRoot, 'public', 'assets', 'masters', `${masterId}.png`),
     path.join(projectRoot, 'public', 'assets', 'masters', `${masterId}.jpg`),
@@ -296,91 +298,16 @@ function loadMasterReferenceImage(
   return null;
 }
 
-async function analyzePhotoWithGemini(
-  apiKey: string,
-  imageBase64: string,
-  mimeType: string,
-  blueprint: MasterStyleBlueprint
-): Promise<GeminiVisionAnalysis | null> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-    apiKey
-  )}`;
-
-  const systemPrompt = JSON.stringify({
-    task: 'Curatorial portrait identity & composition analysis for ultra-faithful fine-art oil painting transformation.',
-    target_master: blueprint.painterName,
-    instructions: [
-      'Inspect the attached photograph carefully and extract exact visual identity anchors so a painting model can preserve 100% facial likeness and recognizability.',
-      'Count every person and/or animal accurately (left to right).',
-      'Describe each subject’s exact facial geometry, skin tone, eye shape/color, eyebrows, nose, mouth, smile/expression, age range, hair color/texture/length/parting, facial hair, glasses, earrings/jewelry, or pet breed and exact fur markings.',
-      'Describe exact head tilt, body orientation, hand placement/embrace, and vertical framing so no heads are cropped.',
-      'Return strictly valid JSON with keys: subjectType, subjectCount, isPet, identityLock, poseAndFraming, clothingNotes, expressionNotes.',
-    ],
-  });
-
-  const body = {
-    contents: [
-      {
-        parts: [
-          { text: systemPrompt },
-          { inline_data: { mime_type: mimeType, data: imageBase64 } },
-        ],
-      },
-    ],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      temperature: 0.2,
-      maxOutputTokens: 700,
-    },
-  };
-
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 18000);
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = data.candidates?.[0]?.content?.parts?.find((p) => p.text)?.text;
-    if (!rawText) return null;
-    const parsed = JSON.parse(rawText) as Partial<GeminiVisionAnalysis>;
-    return {
-      subjectType: String(parsed.subjectType || 'portrait'),
-      subjectCount: Number(parsed.subjectCount || 1),
-      isPet: Boolean(parsed.isPet),
-      identityLock: String(parsed.identityLock || ''),
-      poseAndFraming: String(parsed.poseAndFraming || ''),
-      clothingNotes: String(parsed.clothingNotes || ''),
-      expressionNotes: String(parsed.expressionNotes || ''),
-    };
-  } catch {
-    return null;
-  }
-}
-
 function buildStructuredPaintingPrompt(
   blueprint: MasterStyleBlueprint,
-  analysis: GeminiVisionAnalysis | null,
   hasStyleReference: boolean
 ): string {
-  const wardrobeGuide = analysis?.isPet
-    ? blueprint.petWardrobeAdaptation
-    : blueprint.humanWardrobeAdaptation;
-
   const promptPayload = {
     role: 'Master Fine-Art Museum Portrait Painter — Atelier by Malta',
     objective: `Transform the exact subject(s) from IMAGE 1 into an authentic, museum-grade vertical 3:4 oil painting masterpiece painted unmistakably in the historical style of ${blueprint.painterName} (${blueprint.movementAndEra}).`,
     reference_image_contract: {
       image_1:
-        'PRIMARY IDENTITY & COMPOSITION SOURCE (MANDATORY 100% LIKENESS). Keep the exact same person(s) and/or pet(s), exact count, exact left-to-right arrangement, exact facial bone structure, eyes, nose, lips, jawline, skin tone, age, hair style/color, beard, glasses, fur markings, head angle, and natural expression from IMAGE 1. Anyone who knows the people or pet in IMAGE 1 must immediately recognize them.',
+        'PRIMARY IDENTITY, POSE & COMPOSITION SOURCE (MANDATORY 100% LIKENESS). Keep the exact same person(s) and/or pet(s), exact count, exact left-to-right arrangement, exact facial bone structure, eyes, eyebrows, nose, lips, jawline, skin tone, age, hair style/color, beard, glasses, fur markings, head angle, and natural expression from IMAGE 1. Anyone who knows them must immediately recognize them.',
       ...(hasStyleReference
         ? {
             image_2:
@@ -388,16 +315,6 @@ function buildStructuredPaintingPrompt(
           }
         : {}),
     },
-    identity_anchors_from_gemini_vision: analysis
-      ? {
-          subject_type: analysis.subjectType,
-          subject_count: analysis.subjectCount,
-          identity_lock: analysis.identityLock,
-          pose_and_framing: analysis.poseAndFraming,
-          expression_lock: analysis.expressionNotes,
-          original_clothing_context: analysis.clothingNotes,
-        }
-      : 'Preserve every person and/or pet from IMAGE 1 with exact facial geometry, likeness, hair, expression, and pose.',
     master_artistic_blueprint: {
       painter: blueprint.painterName,
       era: blueprint.movementAndEra,
@@ -406,7 +323,8 @@ function buildStructuredPaintingPrompt(
       lighting: blueprint.lightingArchitecture,
       pigment_palette: blueprint.colorPalette,
       background_environment: blueprint.backgroundWorld,
-      wardrobe_adaptation: wardrobeGuide,
+      wardrobe_if_human: blueprint.humanWardrobeAdaptation,
+      wardrobe_if_pet: blueprint.petWardrobeAdaptation,
       canvas_surface: blueprint.surfacePatina,
     },
     strict_museum_rules: [
@@ -447,20 +365,23 @@ async function callNanoBananaModel(
   }
 
   const imageConfig: Record<string, string> = { aspectRatio: '3:4' };
-  if (model.includes('3-pro') || model.includes('3.1')) {
-    imageConfig.imageSize = '2K';
+  const generationConfig: Record<string, unknown> = {
+    responseModalities: ['IMAGE'],
+    imageConfig,
+  };
+
+  if (model === 'gemini-3.1-flash-image') {
+    imageConfig.imageSize = '1K';
+    generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
   }
 
   const body = {
     contents: [{ parts }],
-    generationConfig: {
-      responseModalities: ['IMAGE'],
-      imageConfig,
-    },
+    generationConfig,
   };
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 95000);
+  const timer = setTimeout(() => controller.abort(), 35000);
 
   let res: Response;
   try {
@@ -530,14 +451,15 @@ export async function transformPortraitWithAtelierAI(
   const cleanBase64 = params.imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
   const mimeType = params.mimeType || 'image/jpeg';
 
-  // Etapa 1: Análise curatorial de identidade e enquadramento com Gemini 2.5 Flash
-  const analysis = await analyzePhotoWithGemini(apiKey, cleanBase64, mimeType, blueprint);
-
-  // Etapa 2: Pintura 2K fiel ao rosto + técnica do Grande Mestre com Nano Banana Pro
+  // Pipeline ultra-rápido em 1 etapa multimodal (Gemini 3.1 visão nativa + pintura Nano Banana ~10s)
   const styleRef = loadMasterReferenceImage(blueprint.id, projectRoot);
-  const promptText = buildStructuredPaintingPrompt(blueprint, analysis, Boolean(styleRef));
+  const promptText = buildStructuredPaintingPrompt(blueprint, Boolean(styleRef));
 
-  const modelChain = ['gemini-3-pro-image', 'gemini-3.1-flash-image', 'gemini-2.5-flash-image'];
+  const modelChain = [
+    'gemini-3.1-flash-lite-image',
+    'gemini-3.1-flash-image',
+    'gemini-2.5-flash-image',
+  ];
   let lastError: Error | null = null;
 
   for (const model of modelChain) {
@@ -553,7 +475,7 @@ export async function transformPortraitWithAtelierAI(
         imageDataUrl: `data:${generated.mimeType};base64,${generated.base64}`,
         mimeType: generated.mimeType,
         modelUsed: model,
-        analysis,
+        analysis: null,
         durationMs: Date.now() - t0,
       };
     } catch (err) {
